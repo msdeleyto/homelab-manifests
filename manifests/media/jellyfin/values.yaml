@@ -15,10 +15,7 @@ podSecurityContext:
   fsGroup: 1000
   seccompProfile:
     type: RuntimeDefault
-  # Grant access to /dev/dri for hardware video acceleration
-  supplementalGroups:
-  - 44   # video group
-  - 109  # render group (common on modern systems)
+  supplementalGroups: [44, 105, 109]
 
 securityContext:
   allowPrivilegeEscalation: false
@@ -62,6 +59,7 @@ resources:
     memory: 512Mi
     ephemeral-storage: 16Gi
   limits:
+    ://amd.com: "1"
     memory: 4Gi
     ephemeral-storage: 32Gi
 
@@ -81,18 +79,12 @@ volumes:
   nfs:
     server: nas.homelab
     path: /volume1/data/media
-- name: dri
-  hostPath:
-    path: /dev/dri
-    type: DirectoryOrCreate
 
 volumeMounts:
 - mountPath: /config
   name: config
 - name: data
   mountPath: /data/media
-- name: dri
-  mountPath: /dev/dri
 
 affinity:
   nodeAffinity:
@@ -101,9 +93,5 @@ affinity:
       - matchExpressions:
         - key: node-role.kubernetes.io/control-plane
           operator: NotIn
-          values:
-          - "true"
-        - key: gpu.amd.com/present
-          operator: In
           values:
           - "true"
