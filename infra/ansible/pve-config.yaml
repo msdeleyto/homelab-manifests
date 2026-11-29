@@ -241,7 +241,7 @@
     # =========================================================================
     - name: Compute desired GRUB kernel command line
       ansible.builtin.set_fact:
-        grub_cmdline_desired: "quiet amd_iommu=on iommu=pt vfio-pci.ids={{ gpu_pci_ids | join(',') }}"
+        grub_cmdline_desired: "quiet amd_iommu=on iommu=pt initcall_blacklist=sysfb_init vfio-pci.ids={{ gpu_pci_id }}"
 
     - name: Read current kernel command line
       ansible.builtin.command: cat /proc/cmdline
@@ -257,18 +257,14 @@
         backup: true
       notify: Update initramfs and GRUB
 
-    - name: Add vfio modules to /etc/modules
+    - name: Add vfio_pci to /etc/modules
       ansible.builtin.lineinfile:
         path: /etc/modules
-        line: "{{ item }}"
+        line: vfio_pci
         state: present
-      loop:
-        - vfio
-        - vfio_iommu_type1
-        - vfio_pci
       notify: Update initramfs and GRUB
 
-    - name: Configure vfio-pci to load before amdgpu and snd_hda_intel
+    - name: Configure vfio-pci to load before amdgpu
       ansible.builtin.copy:
         dest: /etc/modprobe.d/vfio.conf
         owner: root
@@ -276,7 +272,6 @@
         mode: '0644'
         content: |
           softdep amdgpu pre: vfio-pci
-          softdep snd_hda_intel pre: vfio-pci
       notify: Update initramfs and GRUB
 
     - name: Trigger boot refresh when the running kernel cmdline is outdated
@@ -306,11 +301,10 @@
       # (PVE::Mapping::PCI::assert_valid): each entry must carry the device's
       # actual vendor:device id, IOMMU group and subsystem id, or the VM fails
       # to start with "PCI device mapping invalid (hardware probably changed)".
-      # Values are read from function .0 of the first configured PCI address.
       ansible.builtin.shell:
         cmd: |
           set -eu
-          dev=/sys/bus/pci/devices/{{ gpu_pci_addresses[0] }}
+          dev=/sys/bus/pci/devices/{{ gpu_pci_address }}
           printf '{"iommugroup":"%s","id":"%s:%s","subsystem-id":"%s:%s"}' \
             "$(basename "$(readlink -f "$dev/iommu_group")")" \
             "$(sed 's/^0x//' "$dev/vendor")" "$(sed 's/^0x//' "$dev/device")" \
@@ -327,17 +321,12 @@
           {{ ((existing_pci_mappings.stdout | from_json
           | selectattr('id', 'equalto', gpu_mapping_name) | first
           | default({}, true))['map']) | default([]) }}
-        # whole-device paths (function suffix stripped, deduplicated): a path without
-        # ".N" maps the entire device, so GPU + HDMI audio are passed through together
-        # (";"-separated paths would be alternatives, and their differing device IDs
-        # would fail validation)
-        gpu_mapping_path: "{{ gpu_pci_addresses | map('regex_replace', '\\.[0-9a-fA-F]$', '') | unique | join(';') }}"
 
     - name: Build desired PCI mapping entry
       ansible.builtin.set_fact:
         gpu_mapping_entry: >-
           node={{ ansible_facts['hostname'] }},id={{ gpu_hw['id'] }},iommugroup={{
-          gpu_hw['iommugroup'] }},path={{ gpu_mapping_path }},subsystem-id={{
+          gpu_hw['iommugroup'] }},path={{ gpu_pci_address }},subsystem-id={{
           gpu_hw['subsystem-id'] }}
 
     - name: Create PCI resource mapping for GPU passthrough
@@ -368,25 +357,9 @@
           | select('search', 'node=' ~ (ansible_facts['hostname'] | regex_escape) ~ '(,|$)')
           | select('search', '(^|,)id=' ~ (gpu_hw['id'] | regex_escape) ~ '(,|$)')
           | select('search', 'iommugroup=' ~ (gpu_hw['iommugroup'] | regex_escape) ~ '(,|$)')
-          | select('search', 'path=' ~ (gpu_mapping_path | regex_escape) ~ '(,|$)')
+          | select('search', 'path=' ~ (gpu_pci_address | regex_escape) ~ '(,|$)')
           | select('search', 'subsystem-id=' ~ (gpu_hw['subsystem-id'] | regex_escape) ~ '(,|$)')
           | list | length == 0
-      changed_when: true
-
-    - name: Check PCI mapping ACL assignments
-      ansible.builtin.command: pveum acl list --output-format json
-      register: mapping_acls
-      changed_when: false
-      check_mode: false
-
-    - name: Grant terraform user permission to use PCI mappings
-      ansible.builtin.command: pveum acl modify /mapping/pci -user {{ terraform_user }} -role {{ terraform_role }}
-      when: >-
-        mapping_acls.stdout | from_json
-        | selectattr('path', 'equalto', '/mapping/pci')
-        | selectattr('roleid', 'equalto', terraform_role)
-        | selectattr('ugid', 'equalto', terraform_user)
-        | list | length == 0
       changed_when: true
 
   handlers:

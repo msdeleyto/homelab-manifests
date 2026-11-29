@@ -78,6 +78,7 @@ resource "proxmox_virtual_environment_vm" "talos" {
 
   # Optional GPU passthrough via a PVE PCI resource mapping.
   # Only attached to the node whose `gpu_mapping` is set.
+  # The mapping includes only the GPU function (function 0)
   dynamic "hostpci" {
     for_each = each.value.gpu_mapping != null ? [1] : []
     content {

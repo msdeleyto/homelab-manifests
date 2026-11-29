@@ -6,24 +6,26 @@ pve_endpoint     = "https://<pve-ip>:8006"
 pve_api_token    = "api-token"
 pve_node         = "pve"
 pve_storage_pool = "local-lvm"
-cpu_type         = "kvm64" # or "host" if host-passthrough is configured
+cpu_type         = "x86-64-v2-AES" # or "host" on bare-metal PVE, "kvm64" for nested virt
 
 # Talos image
+# Schematic must include extensions:
+#   - siderolabs/qemu-guest-agent
+#   - siderolabs/drbd
+#   - siderolabs/amd-ucode
+#   - siderolabs/amdgpu
 talos_version      = "v1.9.0"
 talos_schematic_id = "CHANGE_ME"
-talos_image_url    = "https://factory.talos.dev/image/CHANGE_ME/v1.9.0/nocloud-amd64.raw.xz"
+talos_image_url    = "https://factory.talos.dev/image/CHANGE_ME/v1.9.0/nocloud-amd64.iso"
 
 # Cluster
 cluster_name = "homelab"
+cluster_vip  = "192.168.10.80"
+gateway      = "192.168.10.1"
 
-# For a single-node cluster the VIP is just the node's own IP
-cluster_vip  = "<vip>"
-gateway      = "<gateway>"
-
-# Absolute path to the root of this repository on the machine running Terraform
-manifests_path = "/path/to/homelab-manifests"
-
-# Single node
+# 3 control-plane nodes (talos-03 has AMD GPU passthrough)
 # nodes = {
-#   "talos-01" = { vmid = 201, ip = "<node-ip>/24", controlplane = true, cpu_cores = 4, memory_mb = 8192, os_disk_gb = 32, data_disk_gb = 64, mac_address = "00:00:00:00:00:00" }
+#   "talos-01" = { vmid = 201, ip = "192.168.10.50/24", controlplane = true, cpu_cores = 4, memory_mb = 8192, os_disk_gb = 32, data_disk_gb = 64, mac_address = "00:00:00:00:00:01" }
+#   "talos-02" = { vmid = 202, ip = "192.168.10.51/24", controlplane = true, cpu_cores = 4, memory_mb = 8192, os_disk_gb = 32, data_disk_gb = 64, mac_address = "00:00:00:00:00:02" }
+#   "talos-03" = { vmid = 203, ip = "192.168.10.52/24", controlplane = true, cpu_cores = 4, memory_mb = 8192, os_disk_gb = 32, data_disk_gb = 64, mac_address = "00:00:00:00:00:03", gpu_mapping = "amdgpu" }
 # }

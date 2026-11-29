@@ -19,6 +19,6 @@ variable "talos_image_url" {
 }
 
 variable "schematic_id" {
-  description = "Talos Image Factory schematic ID"
+  description = "Talos Image Factory schematic ID (must include siderolabs/qemu-guest-agent, siderolabs/drbd, siderolabs/amd-ucode, and siderolabs/amdgpu)"
   type        = string
 }

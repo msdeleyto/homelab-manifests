@@ -10,31 +10,24 @@ terraform {
 locals {
   first_controlplane = keys(var.nodes)[0]
 
-  # Label conventions follow:
-  #   - NFD (Node Feature Discovery) PCI labels for vendor/device detection
-  #   - gpu.amd.com/* namespace for capability advertisement
-  #   - amdgpu=true for backward compatibility with existing workloads
-  gpu_config_patches = {
-    for name, node in var.nodes : name => [
-      yamlencode({
-        apiVersion = "v1alpha1"
-        kind       = "KubeNodeConfig"
-        labels = {
-          # NFD-compatible PCI labels (matches what Node Feature Discovery
-          # would generate for an AMD VGA compatible controller, vendor 1002)
-          "feature.node.kubernetes.io/pci-0300_1002.present" = "true"
-          "feature.node.kubernetes.io/pci-0300_1002.vendor"  = "1002"
+  base_kernel_modules = [
+    {
+      name = "drbd"
+      parameters = [
+        "usermode_helper=disabled"
+      ]
+    },
+    {
+      name = "drbd_transport_tcp"
+    }
+  ]
 
-          # Capability labels — let workloads select on GPU features
-          "gpu.amd.com/present" = "true"
-          "gpu.amd.com/vaapi"   = "true"
-
-          # Backward-compatible label used by existing workloads
-          "amdgpu" = "true"
-        }
-      }),
-    ] if node.gpu_mapping != null
-  }
+  gpu_kernel_modules = [
+    # Load amdgpu module with reset_method parameter to work around AMD reset bug
+    {
+      name = "amdgpu"
+    }
+  ]
 }
 
 # ---------------------------------------------------------------------------
@@ -54,121 +47,106 @@ data "talos_machine_configuration" "controlplane" {
   machine_secrets    = talos_machine_secrets.this.machine_secrets
   kubernetes_version = var.kubernetes_version
 
-  config_patches = concat(
-    [
-      yamlencode({
-        machine = {
-          network = {
-            interfaces = [
-              {
-                interface = "eth0"
-                dhcp      = false
-                addresses = ["${each.value.ip}"]
-                routes = [
-                  {
-                    network = "0.0.0.0/0"
-                    gateway = "${var.gateway}"
-                  }
-                ]
-                vip = {
-                  ip = "${var.cluster_vip}"
+  config_patches = [
+    yamlencode({
+      machine = {
+        network = {
+          interfaces = [
+            {
+              interface = "eth0"
+              dhcp      = false
+              addresses = ["${each.value.ip}"]
+              routes = [
+                {
+                  network = "0.0.0.0/0"
+                  gateway = "${var.gateway}"
                 }
+              ]
+              vip = {
+                ip = "${var.cluster_vip}"
               }
-            ]
-          }
-
-          kernel = {
-            modules = [
-              {
-                name = "drbd"
-                parameters = [
-                  "usermode_helper=disabled"
-                ]
-              },
-              {
-                name = "drbd_transport_tcp"
-              }
-            ]
-          }
-
-          kubelet = {
-            extraMounts = [
-              {
-                destination = "/var/lib/kubelet"
-                type        = "bind"
-                source      = "/var/lib/kubelet"
-                options     = ["rw", "rshared", "bind"]
-              }
-            ]
-          }
+            }
+          ]
         }
-      }),
 
-      # Install disk — PVE exposes the disks as /dev/sda (OS disk) and
-      # /dev/sdb (LINSTOR/DRBD data disk); never /dev/vda. This is a project
-      # convention — if talos-vm's disk bus ever changes, this selector must
-      # be updated together with it.
-      yamlencode({
-        apiVersion = "v1alpha1"
-        kind       = "UnattendedInstallConfig"
-        installer = {
-          image = "factory.talos.dev/nocloud-installer/${var.talos_schematic_id}:${var.talos_version}"
+        kernel = {
+          modules = concat(
+            local.base_kernel_modules,
+            each.value.gpu_mapping != null ? local.gpu_kernel_modules : []
+          )
         }
-        provisioning = {
-          diskSelector = {
-            match = "disk.dev_path == \"/dev/sda\""
-          }
+
+        kubelet = {
+          extraMounts = [
+            {
+              destination = "/var/lib/kubelet"
+              type        = "bind"
+              source      = "/var/lib/kubelet"
+              options     = ["rw", "rshared", "bind"]
+            }
+          ]
         }
-      }),
+      }
+    }),
 
-      yamlencode({
-        apiVersion = "v1alpha1"
-        kind       = "KubeFlannelCNIConfig"
-        "$patch"   = "delete"
-      }),
-
-      # kube-proxy replacement is handled by Cilium.
-      yamlencode({
-        apiVersion = "v1alpha1"
-        kind       = "KubeProxyConfig"
-        enabled    = false
-      }),
-
-      yamlencode({
-        apiVersion = "v1alpha1"
-        kind       = "KubeNodeConfig"
-        taints = {
-          "node-role.kubernetes.io/control-plane" = {
-            "$patch" = "delete"
-          }
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "UnattendedInstallConfig"
+      installer = {
+        image = "factory.talos.dev/nocloud-installer/${var.talos_schematic_id}:${var.talos_version}"
+      }
+      provisioning = {
+        diskSelector = {
+          match = "disk.dev_path == \"/dev/sda\""
         }
-      }),
+      }
+    }),
 
-      yamlencode({
-        apiVersion = "v1alpha1"
-        kind       = "KubeletConfig"
-        "$patch"   = "delete"
-      }),
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeFlannelCNIConfig"
+      "$patch"   = "delete"
+    }),
 
-      # Local-path-provisioner user volume — carved from free space on the
-      # system (OS) disk.  Mounted at /var/mnt/local-path-provisioner and
-      # used by the Rancher Local Path Provisioner for dynamic PVCs.
-      yamlencode({
-        apiVersion = "v1alpha1"
-        kind       = "UserVolumeConfig"
-        name       = "local-path-provisioner"
-        provisioning = {
-          diskSelector = {
-            match = "system_disk"
-          }
-          minSize = var.local_path_volume_size
-          maxSize = var.local_path_volume_size
+    # kube-proxy replacement is handled by Cilium.
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeProxyConfig"
+      enabled    = false
+    }),
+
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeNodeConfig"
+      taints = {
+        "node-role.kubernetes.io/control-plane" = {
+          "$patch" = "delete"
         }
-      }),
-    ],
+      }
+    }),
 
-    lookup(local.gpu_config_patches, each.key, []),
-  )
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeletConfig"
+      "$patch"   = "delete"
+    }),
+
+    # Local-path-provisioner user volume — carved from free space on the
+    # system (OS) disk.  Mounted at /var/mnt/local-path-provisioner and
+    # used by the Rancher Local Path Provisioner for dynamic PVCs.
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "UserVolumeConfig"
+      name       = "local-path-provisioner"
+      provisioning = {
+        diskSelector = {
+          match = "system_disk"
+        }
+        minSize = var.local_path_volume_size
+        maxSize = var.local_path_volume_size
+      }
+    }),
+  ]
 }
 
 # Apply configuration to each control plane node

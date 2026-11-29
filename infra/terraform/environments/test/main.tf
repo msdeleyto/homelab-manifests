@@ -13,6 +13,7 @@ module "talos_vm" {
 
   pve_node         = var.pve_node
   pve_storage_pool = var.pve_storage_pool
+  cpu_type         = var.cpu_type
   nodes            = var.nodes
   datastore_id     = module.talos_image.datastore_id
   image_file_id    = module.talos_image.file_id

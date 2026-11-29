@@ -19,10 +19,6 @@ terraform {
       source  = "siderolabs/talos"
       version = "~> 0.12"
     }
-    null = {
-      source  = "hashicorp/null"
-      version = "~> 3.2"
-    }
   }
 }
 
@@ -33,7 +29,7 @@ provider "proxmox" {
 
   ssh {
     username    = "root"
-    private_key = file("~/.ssh/id_ed25519")
+    private_key = file("~/.ssh/pve.id_ed25519")
   }
 }
 

@@ -10,6 +10,12 @@ terraform {
 # ---------------------------------------------------------------------------
 # Download the Talos nocloud image from the Image Factory directly into
 # Proxmox storage via the PVE API. This avoids downloading it manually.
+#
+# Required Talos Image Factory system extensions in the schematic:
+#   - siderolabs/qemu-guest-agent (Proxmox VM lifecycle & IP reporting)
+#   - siderolabs/drbd             (Piraeus / LINSTOR replicated storage)
+#   - siderolabs/amd-ucode        (AMD CPU microcode)
+#   - siderolabs/amdgpu           (AMD GPU firmware for iGPU passthrough)
 # ---------------------------------------------------------------------------
 
 resource "proxmox_download_file" "this" {

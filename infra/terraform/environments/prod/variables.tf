@@ -24,6 +24,12 @@ variable "pve_storage_pool" {
   default     = "local-lvm"
 }
 
+variable "cpu_type" {
+  description = "QEMU CPU type for VMs. Use 'x86-64-v2-AES' or 'host' on bare-metal PVE. Use 'kvm64' when PVE runs inside a VM."
+  type        = string
+  default     = "x86-64-v2-AES"
+}
+
 # ---------------------------------------------------------------------------
 # Talos Image (no re-download if present)
 # ---------------------------------------------------------------------------
@@ -33,7 +39,7 @@ variable "talos_version" {
 }
 
 variable "talos_schematic_id" {
-  description = "Talos Image Factory schematic ID"
+  description = "Talos Image Factory schematic ID (must include siderolabs/qemu-guest-agent, siderolabs/drbd, siderolabs/amd-ucode, and siderolabs/amdgpu)"
   type        = string
 }
 
@@ -43,10 +49,10 @@ variable "talos_image_url" {
 }
 
 # ---------------------------------------------------------------------------
-# Cluster — single node, lighter resources
+# Cluster — 3 control-plane nodes (talos-03 with GPU passthrough)
 # ---------------------------------------------------------------------------
 variable "nodes" {
-  description = "Map of Talos node definitions. Single entry for the prod environment."
+  description = "Map of Talos node definitions for the prod environment."
   type = map(object({
     vmid         = number
     ip           = string
@@ -66,20 +72,14 @@ variable "gateway" {
   default     = "192.168.10.1"
 }
 
-# No VIP needed for single-node — use the node IP directly as the API endpoint
 variable "cluster_vip" {
-  description = "Kubernetes API endpoint IP"
+  description = "Kubernetes API endpoint IP (Talos L2 VIP)"
   type        = string
-  default     = "192.168.10.60"
+  default     = "192.168.10.80"
 }
 
 variable "cluster_name" {
   description = "Talos cluster name"
   type        = string
   default     = "homelab"
-}
-
-variable "manifests_path" {
-  description = "Absolute path to the homelab-manifests repository root"
-  type        = string
 }
