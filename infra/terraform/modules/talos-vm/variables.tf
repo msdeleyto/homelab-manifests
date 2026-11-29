@@ -33,8 +33,3 @@ variable "image_file_id" {
   description = "PVE file ID of the Talos image (from talos-image module)"
   type        = string
 }
-
-variable "datastore_id" {
-  description = "PVE datastore holding the Talos image"
-  type        = string
-}

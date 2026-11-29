@@ -2,15 +2,19 @@ terraform {
   required_providers {
     proxmox = {
       source  = "bpg/proxmox"
-      version = "~> 0.73"
+      version = "~> 0.119"
     }
   }
 }
 
 # ---------------------------------------------------------------------------
 # Provision one VM per node using for_each. Each VM gets:
-#   scsi0 — OS disk (Talos system + ephemeral)
+#   scsi0 — OS disk (Talos system + ephemeral), blank: the nocloud ISO installs
+#           onto it via UnattendedInstallConfig
 #   scsi1 — Data disk dedicated to LINSTOR/DRBD
+#
+# Boot order is disk-first so the installed system boots normally; the ISO is
+# only used when scsi0 has no bootable OS yet.
 # ---------------------------------------------------------------------------
 
 resource "proxmox_virtual_environment_vm" "talos" {
@@ -27,6 +31,10 @@ resource "proxmox_virtual_environment_vm" "talos" {
   started = true
 
   machine = each.value.gpu_mapping != null ? "q35" : "pc"
+  # virtio-scsi-single is required for per-disk iothreads to take effect.
+  scsi_hardware = "virtio-scsi-single"
+
+  boot_order = ["scsi0", "ide2"]
 
   agent {
     enabled = true # QEMU guest agent installed via Talos extension
@@ -48,14 +56,14 @@ resource "proxmox_virtual_environment_vm" "talos" {
     dedicated = each.value.memory_mb
   }
 
-  # OS disk — clone from Talos image
+  # OS disk — blank; the Talos nocloud ISO installs onto /dev/sda.
   disk {
     datastore_id = var.pve_storage_pool
-    file_id      = var.image_file_id
     interface    = "scsi0"
     size         = each.value.os_disk_gb
     discard      = "on"
     iothread     = true
+    ssd          = true
     file_format  = "raw"
   }
 
@@ -66,7 +74,14 @@ resource "proxmox_virtual_environment_vm" "talos" {
     size         = each.value.data_disk_gb
     discard      = "on"
     iothread     = true
+    ssd          = true
     file_format  = "raw"
+  }
+
+  # Talos nocloud ISO — install media only, never a writable disk.
+  cdrom {
+    file_id   = var.image_file_id
+    interface = "ide2"
   }
 
   network_device {
@@ -90,7 +105,7 @@ resource "proxmox_virtual_environment_vm" "talos" {
     }
   }
 
-  # Talos boots from the cloud-init / nocloud image; no cloud-init block needed.
+  # Talos boots from the nocloud image; no cloud-init block needed.
   # Machine config is applied via talosctl after bootstrap.
 
   operating_system {

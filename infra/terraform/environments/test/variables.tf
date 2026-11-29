@@ -24,6 +24,12 @@ variable "pve_storage_pool" {
   default     = "local-lvm"
 }
 
+variable "pve_iso_datastore" {
+  description = "PVE datastore holding ISO/template content (must allow the 'iso' content type)"
+  type        = string
+  default     = "local"
+}
+
 variable "cpu_type" {
   description = "QEMU CPU type for VMs. Use 'x86-64-v2-AES' or 'host' on bare-metal PVE. Use 'kvm64' when PVE runs inside a VM."
   type        = string
@@ -34,17 +40,12 @@ variable "cpu_type" {
 # Talos Image — reuses the same image as prod (no re-download if present)
 # ---------------------------------------------------------------------------
 variable "talos_version" {
-  description = "Talos Linux version (e.g. v1.9.0)"
+  description = "Talos Linux version (e.g. v1.14.5)"
   type        = string
 }
 
 variable "talos_schematic_id" {
   description = "Talos Image Factory schematic ID (must include siderolabs/qemu-guest-agent, siderolabs/drbd, siderolabs/amd-ucode, and siderolabs/amdgpu)"
-  type        = string
-}
-
-variable "talos_image_url" {
-  description = "Direct download URL for the Talos nocloud image"
   type        = string
 }
 

@@ -8,7 +8,7 @@ terraform {
 }
 
 locals {
-  first_controlplane = keys(var.nodes)[0]
+  first_controlplane = sort(keys(var.nodes))[0]
 
   base_kernel_modules = [
     {
@@ -22,8 +22,8 @@ locals {
     }
   ]
 
+  # amdgpu firmware/module is only needed on the node that owns the GPU.
   gpu_kernel_modules = [
-    # Load amdgpu module with reset_method parameter to work around AMD reset bug
     {
       name = "amdgpu"
     }
@@ -40,54 +40,56 @@ resource "talos_machine_secrets" "this" {}
 # Machine configuration — one per node, templated from patches
 # ---------------------------------------------------------------------------
 data "talos_machine_configuration" "controlplane" {
-  for_each           = var.nodes
-  cluster_name       = var.cluster_name
-  cluster_endpoint   = "https://${var.cluster_vip}:6443"
-  machine_type       = "controlplane"
-  machine_secrets    = talos_machine_secrets.this.machine_secrets
+  for_each = var.nodes
+
+  cluster_name     = var.cluster_name
+  cluster_endpoint = "https://${var.cluster_vip}:6443"
+  machine_type     = "controlplane"
+  machine_secrets  = talos_machine_secrets.this.machine_secrets
+
+  # Pinned so a provider upgrade (which bumps the embedded Talos SDK) cannot
+  # silently regenerate every node's machine configuration.
+  talos_version      = var.talos_version
   kubernetes_version = var.kubernetes_version
 
   config_patches = [
+    # Static addressing for the primary interface.
     yamlencode({
-      machine = {
-        network = {
-          interfaces = [
-            {
-              interface = "eth0"
-              dhcp      = false
-              addresses = ["${each.value.ip}"]
-              routes = [
-                {
-                  network = "0.0.0.0/0"
-                  gateway = "${var.gateway}"
-                }
-              ]
-              vip = {
-                ip = "${var.cluster_vip}"
-              }
-            }
-          ]
-        }
-
-        kernel = {
-          modules = concat(
-            local.base_kernel_modules,
-            each.value.gpu_mapping != null ? local.gpu_kernel_modules : []
-          )
-        }
-
-        kubelet = {
-          extraMounts = [
-            {
-              destination = "/var/lib/kubelet"
-              type        = "bind"
-              source      = "/var/lib/kubelet"
-              options     = ["rw", "rshared", "bind"]
-            }
-          ]
-        }
-      }
+      apiVersion = "v1alpha1"
+      kind       = "LinkConfig"
+      name       = "eth0"
+      up         = true
+      addresses = [
+        { address = each.value.ip }
+      ]
+      routes = [
+        { gateway = var.gateway }
+      ]
     }),
+
+    # Control-plane VIP (Talos L2 VIP).
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "Layer2VIPConfig"
+      name       = var.cluster_vip
+      link       = "eth0"
+    }),
+
+    # DRBD modules for Piraeus / LINSTOR replicated storage, plus amdgpu on the
+    # node that owns the GPU. Emitted as separate KernelModuleConfig documents.
+    join("---\n", [
+      for kmod in concat(
+        local.base_kernel_modules,
+        each.value.gpu_mapping != null ? local.gpu_kernel_modules : []
+        ) : yamlencode(merge(
+          {
+            apiVersion = "v1alpha1"
+            kind       = "KernelModuleConfig"
+            name       = kmod.name
+          },
+          try({ parameters = kmod.parameters }, {}),
+      ))
+    ]),
 
     yamlencode({
       apiVersion = "v1alpha1"
@@ -108,7 +110,6 @@ data "talos_machine_configuration" "controlplane" {
       "$patch"   = "delete"
     }),
 
-    # kube-proxy replacement is handled by Cilium.
     yamlencode({
       apiVersion = "v1alpha1"
       kind       = "KubeProxyConfig"
@@ -119,16 +120,8 @@ data "talos_machine_configuration" "controlplane" {
       apiVersion = "v1alpha1"
       kind       = "KubeNodeConfig"
       taints = {
-        "node-role.kubernetes.io/control-plane" = {
-          "$patch" = "delete"
-        }
+        "$patch" = "delete"
       }
-    }),
-
-    yamlencode({
-      apiVersion = "v1alpha1"
-      kind       = "KubeletConfig"
-      "$patch"   = "delete"
     }),
 
     # Local-path-provisioner user volume — carved from free space on the
@@ -168,6 +161,13 @@ resource "talos_machine_bootstrap" "this" {
   endpoint             = var.node_addresses[local.first_controlplane]
 
   depends_on = [talos_machine_configuration_apply.controlplane]
+
+  lifecycle {
+    # Bootstrap is a one-shot operation: etcd is already initialized, so
+    # re-running it against a different node would fail. Ignore node changes
+    # caused by renaming/reordering nodes in `var.nodes`.
+    ignore_changes = [node, endpoint]
+  }
 }
 
 # ---------------------------------------------------------------------------
@@ -184,6 +184,8 @@ resource "talos_cluster_kubeconfig" "this" {
 data "talos_client_configuration" "this" {
   cluster_name         = var.cluster_name
   client_configuration = talos_machine_secrets.this.client_configuration
-  nodes                = [for name, addr in var.node_addresses : addr]
-  endpoints            = [var.cluster_vip]
+
+  # Sorted so the rendered talosconfig is stable across plans.
+  nodes     = [for name in sort(keys(var.node_addresses)) : var.node_addresses[name]]
+  endpoints = [var.cluster_vip]
 }

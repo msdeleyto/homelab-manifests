@@ -3,13 +3,14 @@ variable "pve_node" {
   type        = string
 }
 
-variable "pve_storage_pool" {
-  description = "PVE storage pool for VM disks"
+variable "pve_iso_datastore" {
+  description = "PVE datastore that holds ISO/template content (must allow the 'iso' content type)"
   type        = string
+  default     = "local"
 }
 
 variable "talos_version" {
-  description = "Talos Linux version string (e.g. v1.9.0)"
+  description = "Talos Linux version string (e.g. v1.14.5)"
   type        = string
 }
 

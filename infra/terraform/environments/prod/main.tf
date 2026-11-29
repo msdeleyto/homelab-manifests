@@ -1,11 +1,17 @@
+data "talos_image_factory_urls" "this" {
+  talos_version = var.talos_version
+  schematic_id  = var.talos_schematic_id
+  platform      = "nocloud"
+}
+
 module "talos_image" {
   source = "../../modules/talos-image"
 
-  pve_node         = var.pve_node
-  pve_storage_pool = var.pve_storage_pool
-  talos_version    = var.talos_version
-  talos_image_url  = var.talos_image_url
-  schematic_id     = var.talos_schematic_id
+  pve_node          = var.pve_node
+  pve_iso_datastore = var.pve_iso_datastore
+  talos_version     = var.talos_version
+  talos_image_url   = data.talos_image_factory_urls.this.urls.iso
+  schematic_id      = var.talos_schematic_id
 }
 
 module "talos_vm" {
@@ -15,7 +21,6 @@ module "talos_vm" {
   pve_storage_pool = var.pve_storage_pool
   cpu_type         = var.cpu_type
   nodes            = var.nodes
-  datastore_id     = module.talos_image.datastore_id
   image_file_id    = module.talos_image.file_id
 
   depends_on = [module.talos_image]
