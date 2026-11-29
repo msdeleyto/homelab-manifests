@@ -9,12 +9,6 @@ resources:
 patches:
   - path: configmap-patch.yaml
   - patch: |-
-      apiVersion: v1
-      kind: Namespace
-      metadata:
-        name: storage
-        $patch: delete
-  - patch: |-
       apiVersion: storage.k8s.io/v1
       kind: StorageClass
       metadata:
