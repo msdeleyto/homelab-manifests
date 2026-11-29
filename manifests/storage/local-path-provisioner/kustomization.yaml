@@ -4,7 +4,6 @@ kind: Kustomization
 namespace: storage
 
 resources:
-  - namespace.yaml
   - github.com/rancher/local-path-provisioner/deploy?ref=v0.0.37
 
 patches:
