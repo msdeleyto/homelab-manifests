@@ -9,10 +9,10 @@ spec:
   generators:
     - list:
         elements:
-          - name: piraeus
-            path: ./manifests/storage/piraeus
           - name: local-path-provisioner
             path: ./manifests/storage/local-path-provisioner
+          - name: piraeus
+            path: ./manifests/storage/piraeus
   template:
     metadata:
       name: '{{name}}'

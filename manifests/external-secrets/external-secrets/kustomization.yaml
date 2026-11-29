@@ -39,5 +39,6 @@ helmCharts:
       enabled: true
 
 resources:
+- namespace.yaml
 - bitwarden-certs.yaml
 - secret-store.yaml

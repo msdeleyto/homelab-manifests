@@ -14,5 +14,6 @@ helmCharts:
   - alerting-rules.yaml
 
 resources:
+- namespace.yaml
 - external-secrets.yaml
 - httproute.yaml

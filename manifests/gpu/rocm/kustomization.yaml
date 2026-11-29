@@ -8,3 +8,6 @@ helmCharts:
   repo: https://rocm.github.io/gpu-operator
   version: v1.4.0
   releaseName: amd-gpu-operator
+
+resources:
+- namespace.yaml

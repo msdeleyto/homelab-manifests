@@ -7,12 +7,9 @@ spec:
   generators:
     - list:
         elements:
-          # - name: crowdsec
           - name: grafana
           - name: metrics-server
           - name: prometheus
-          - name: tempo
-          # - name: timescale
   template:
     metadata:
       name: '{{name}}'
@@ -29,12 +26,5 @@ spec:
         automated:
           prune: true
           selfHeal: true
-        managedNamespaceMetadata:
-          labels:
-            pod-security.kubernetes.io/enforce: privileged
-            pod-security.kubernetes.io/warn: privileged
-            pod-security.kubernetes.io/audit: privileged
-            pod-security.kubernetes.io/audit-version: latest
         syncOptions:
-          - CreateNamespace=true
           - ServerSideApply=true
