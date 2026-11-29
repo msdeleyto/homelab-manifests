@@ -13,7 +13,7 @@ Each environment may also include workload-specific apps. Each ApplicationSet re
 
 ### Infrastructure — Terraform in `infra/terraform/`
 
-- `infra/terraform/environments/prod/` — 3-node HA cluster (talos-01/02/03 @ `.50-.52`, VIP @ `.80`) on a **dedicated bare-metal Proxmox VE host**
+- `infra/terraform/environments/prod/` — 3-node HA cluster (talos01/02/03 @ `.21-.23`, VIP @ `.20`) on a **dedicated bare-metal Proxmox VE host**
 - `infra/terraform/environments/test/` — bare-metal Proxmox VE host (same architecture as prod)
 
 Both environments share the same modules under `infra/terraform/modules/`.

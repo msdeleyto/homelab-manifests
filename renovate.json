@@ -1,6 +1,18 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:best-practices"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["manifests/crds/kustomization.yaml"],
+      "matchStrings": [
+        "https://github\\.com/(?<depName>[^/]+/[^/]+)/releases/download/(?<currentValue>[^/]+)/",
+        "https://raw\\.githubusercontent\\.com/(?<depName>[^/]+/[^/]+)/(?<currentValue>[^/]+)/"
+      ],
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v?(?<version>\\d+\\.\\d+\\.\\d+)$"
+    }
+  ],
   "packageRules": [
     {
       "matchUpdateTypes": ["minor", "patch"],
@@ -10,6 +22,18 @@
     {
       "matchPackageNames": ["linuxserver/jackett"],
       "automerge": true
+    },
+    {
+      "matchPackageNames": ["/cert-manager/"],
+      "groupName": "cert-manager"
+    },
+    {
+      "matchPackageNames": ["/envoyproxy\\/gateway/"],
+      "groupName": "envoy-gateway"
+    },
+    {
+      "matchPackageNames": ["/external-secrets/"],
+      "groupName": "external-secrets"
     }
   ],
   "platformAutomerge": true

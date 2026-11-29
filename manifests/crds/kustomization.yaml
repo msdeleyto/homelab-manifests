@@ -3,8 +3,13 @@ kind: Kustomization
 
 resources:
 - https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.5.1/standard-install.yaml
+# Kept here so ArgoCD manages their upgrades after bootstrap.
 - https://github.com/argoproj/argo-cd/manifests/crds?ref=v3.6.3
-- https://raw.githubusercontent.com/external-secrets/external-secrets/v2.0.0/deploy/crds/bundle.yaml
-- https://github.com/cert-manager/cert-manager/releases/download/v1.21.2/cert-manager.crds.yaml
-- https://github.com/envoyproxy/gateway/releases/download/v1.8.0/envoy-gateway-crds.yaml
+# external-secrets chart 2.15.0 (installCRDs: false)
+- https://raw.githubusercontent.com/external-secrets/external-secrets/v2.15.0/deploy/crds/bundle.yaml
+# cert-manager chart v1.21.3 (crds.enabled: false)
+- https://github.com/cert-manager/cert-manager/releases/download/v1.21.3/cert-manager.crds.yaml
+# gateway-helm 1.10.0 (CRDs live in a `crds/` subchart, never rendered by kustomize)
+- https://github.com/envoyproxy/gateway/releases/download/v1.10.0/envoy-gateway-crds.yaml
+# piraeus chart 2.12.1
 - https://github.com/piraeusdatastore/piraeus-operator/config/crd?ref=v2.12.1
