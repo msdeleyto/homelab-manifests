@@ -9,6 +9,7 @@ spec:
         elements:
           - name: rocm
             path: ./manifests/gpu/rocm
+            namespace: kube-amd-gpu
   template:
     metadata:
       name: '{{name}}'
@@ -20,7 +21,7 @@ spec:
         path: '{{path}}'
       destination:
         server: https://kubernetes.default.svc
-        namespace: gpu
+        namespace: '{{namespace}}'
       syncPolicy:
         automated:
           prune: true
