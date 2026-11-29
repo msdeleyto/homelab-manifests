@@ -7,9 +7,9 @@ metadata:
     argocd.argoproj.io/sync-wave: "-2"
 spec:
   generators:
-  - list:
-      elements:
-      - name: cnpg
+    - list:
+        elements:
+        - name: cnpg
   template:
     metadata:
       name: '{{name}}'
@@ -27,4 +27,11 @@ spec:
           prune: true
           selfHeal: true
         syncOptions:
-        - ServerSideApply=true
+          - CreateNamespace=true
+          - ServerSideApply=true
+        managedNamespaceMetadata:
+          labels:
+            pod-security.kubernetes.io/enforce: baseline
+            pod-security.kubernetes.io/enforce-version: latest
+            pod-security.kubernetes.io/audit: restricted
+            pod-security.kubernetes.io/audit-version: latest

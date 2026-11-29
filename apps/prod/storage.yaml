@@ -11,8 +11,10 @@ spec:
         elements:
           - name: local-path-provisioner
             path: ./manifests/storage/local-path-provisioner
+            namespace: local-path-storage
           - name: piraeus
             path: ./manifests/storage/piraeus
+            namespace: storage
   template:
     metadata:
       name: '{{name}}'
@@ -24,10 +26,17 @@ spec:
         path: '{{path}}'
       destination:
         server: https://kubernetes.default.svc
-        namespace: storage
+        namespace: '{{namespace}}'
       syncPolicy:
         automated:
           prune: true
           selfHeal: true
         syncOptions:
+          - CreateNamespace=true
           - ServerSideApply=true
+        managedNamespaceMetadata:
+          labels:
+            pod-security.kubernetes.io/enforce: privileged
+            pod-security.kubernetes.io/warn: privileged
+            pod-security.kubernetes.io/audit: privileged
+            pod-security.kubernetes.io/audit-version: latest

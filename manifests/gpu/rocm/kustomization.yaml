@@ -9,6 +9,3 @@ helmCharts:
   version: v1.4.0
   releaseName: amd-gpu-operator
   includeCRDs: true
-
-resources:
-- namespace.yaml

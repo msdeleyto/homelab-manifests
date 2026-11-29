@@ -12,6 +12,5 @@ helmCharts:
   valuesFile: values.yaml
 
 resources:
-- namespace.yaml
 - cronjob.yaml
 - network-policy.yaml

@@ -11,6 +11,5 @@ helmCharts:
   valuesFile: values.yaml
 
 resources:
-- namespace.yaml
 - announcement-policy.yaml
 - httproute.yaml

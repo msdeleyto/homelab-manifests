@@ -10,6 +10,3 @@ helmCharts:
 - name: base-app
   releaseName: jackett
   valuesFile: values.yaml
-
-resources:
-- namespace.yaml

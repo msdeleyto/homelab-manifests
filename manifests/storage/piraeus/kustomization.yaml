@@ -4,7 +4,6 @@ kind: Kustomization
 namespace: storage
 
 resources:
-  - namespace.yaml
   - talos-satellite-config.yaml
 
 helmCharts:
