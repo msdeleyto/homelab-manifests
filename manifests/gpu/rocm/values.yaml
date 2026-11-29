@@ -1,0 +1,20 @@
+kmm:
+  enabled: false
+
+deviceConfig:
+  spec:
+    selector:
+      feature.node.kubernetes.io/pci-0300_1002.present: "true"
+    driver:
+      enable: false
+    devicePlugin:
+      enableDevicePlugin: true
+      enableNodeLabeller: true
+      devicePluginTolerations:
+        - key: "node-role.kubernetes.io/control-plane"
+          operator: "Exists"
+          effect: "NoSchedule"
+      nodeLabellerTolerations:
+        - key: "node-role.kubernetes.io/control-plane"
+          operator: "Exists"
+          effect: "NoSchedule"
