@@ -76,6 +76,10 @@ volumes:
 - name: config
   persistentVolumeClaim:
     claimName: jellyfin
+- name: transcode-cache
+  emptyDir:
+    medium: Memory
+    sizeLimit: 2Gi
 - name: data
   nfs:
     server: nas.homelab
@@ -84,6 +88,8 @@ volumes:
 volumeMounts:
 - mountPath: /config
   name: config
+- name: transcode-cache
+  mountPath: /cache/transcodes
 - name: data
   mountPath: /data/media
 
