@@ -58,11 +58,11 @@ resources:
     amd.com/gpu: 1
     cpu: 500m
     memory: 512Mi
-    ephemeral-storage: 8Gi
+    ephemeral-storage: 2Gi
   limits:
     amd.com/gpu: 1
     memory: 4Gi
-    ephemeral-storage: 16Gi
+    ephemeral-storage: 4Gi
 
 storage:
   create: true
@@ -76,10 +76,6 @@ volumes:
 - name: config
   persistentVolumeClaim:
     claimName: jellyfin
-- name: transcode-cache
-  emptyDir:
-    medium: Memory
-    sizeLimit: 2Gi
 - name: data
   nfs:
     server: nas.homelab
@@ -88,8 +84,6 @@ volumes:
 volumeMounts:
 - mountPath: /config
   name: config
-- name: transcode-cache
-  mountPath: /cache/transcodes
 - name: data
   mountPath: /data/media
 
