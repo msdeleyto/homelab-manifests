@@ -1,0 +1,27 @@
+cronjob:
+  schedule: '0 * * * *'
+
+renovate:
+  config: |
+    {
+      "platform": "gitlab",
+      "endpoint": "https://gitlab.example.com/api/v4",
+      "token": "your-gitlab-renovate-user-token",
+      "autodiscover": "false",
+      "dryRun": true,
+      "printConfig": true,
+      "repositories": ["username/repo", "orgname/repo"],
+      "cacheType": "sqlite"
+    }
+
+  persistence:
+    cache:
+      enabled: true
+      storageSize: "1Gi"
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    memory: 1Gi
