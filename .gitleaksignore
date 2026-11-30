@@ -1,0 +1,10 @@
+# Known findings from old commits (test-only values, no longer used)
+b9396b5c37dc104b004829d90ed848696a0f5e6f:sec/oauth2-proxy/external-secrets.yaml:generic-api-key:18
+b0d0eda2d673b590400bdc8171ec2b494d0f43cb:sec/oauth2-proxy/external-secrets.yaml:generic-api-key:18
+7eb61b11fe81a319a8721169fa51ab1bb401cb48:sec/oauth2proxy/external-secrets.yaml:generic-api-key:18
+04d532b08d37b3a61bccaf30cfb43a24058f5611:network/cilium/httproute.yaml:generic-api-key:32
+134b9965637ce1572595c8e788f48ed1b1b35f99:network/cilium/httproute.yaml:generic-api-key:32
+7d9809d30a896350b9de8b5330d1676a816067a5:network/cilium/httproute.yaml:generic-api-key:32
+5bd29ea80d448000717e4cb09bf4d8b4d6c742f3:network/cilium/httproute.yaml:generic-api-key:32
+be1dc4da46427f8bb814fb2a0d95d1653a371816:misc/orcaslicer/00-secret.yaml:generic-api-key:12
+be1dc4da46427f8bb814fb2a0d95d1653a371816:devops-tools/argocd/secret.yaml:generic-api-key:11

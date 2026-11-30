@@ -1,67 +1,79 @@
-# Homelab Manifests
+# AGENTS.md
 
-Kubernetes/Helm manifests for a homelab, deployed via ArgoCD (GitOps).
+Guidance for AI coding agents working in this repository. Derived from the code itself; if something here contradicts the code, the code wins — fix this file.
 
-## Environments
+## What this repo is
 
-### Kubernetes workloads — ArgoCD ApplicationSets in `apps/`
+GitOps source of truth for a homelab: Kubernetes/Helm manifests deployed by ArgoCD, plus the Terraform/Ansible that builds the Talos-on-Proxmox clusters underneath. Two environments, `prod` and `test`, with the same architecture (3 Talos nodes behind a VIP on a bare-metal Proxmox host; VIP `192.168.10.20` prod, `192.168.10.30` test).
 
-- `apps/prod/` — production platform (network, storage, devops, external-secrets, sec, crds)
-- `apps/test/` — same platform components for testing
+Git remote is `msdeleyto/homelab-manifests`. ArgoCD tracks `main`, so **anything merged to `main` is deployed automatically** (`prune` + `selfHeal` on). Renovate opens dependency PRs and auto-merges minor/patch (non-`0.x`) updates, so a render error on `main` reaches the cluster quickly.
 
-Each environment may also include workload-specific apps. Each ApplicationSet references a subdirectory under `manifests/`. The `storage` ApplicationSet is a parent kustomization that deploys multiple storage backends into a single `storage` namespace.
+## Layout
 
-### Infrastructure — Terraform in `infra/terraform/`
+| Path | Contents |
+|---|---|
+| `apps/<env>/*.yaml` | ArgoCD `ApplicationSet`s (one per app group) and the `crds` `Application`. `prod` has more groups than `test` (`gpu`, `media`, `monitoring`, `p2p` are prod-only). |
+| `manifests/<group>/<app>/` | One kustomization per deployed app. Groups: `crds`, `data`, `devops-tools`, `external-secrets`, `gpu`, `media`, `monitoring`, `network`, `p2p`, `sec`, `storage`. |
+| `manifests/charts/base-app/` | Local generic Helm chart (Deployment, Service, PVC, HTTPRoute, HPA, ServiceAccount). |
+| `manifests/tooling/bootstrap` | Bash script that bootstraps a cluster from nothing. |
+| `infra/terraform/` | `modules/{talos-image,talos-vm,talos-cluster}` shared by `environments/{prod,test}`. |
+| `infra/ansible/pve-config.yaml` | Prepares the Proxmox host (repos, SSH hardening, Terraform user/token, monitoring, GPU passthrough). Inventories per env; Python deps in `requirements.txt`. |
+| `.github/workflows/` | `validate_manifests.yaml` (delegates to a shared workflow in `msdeleyto/gh-actions`) and `tf_renovate.yaml`. |
 
-- `infra/terraform/environments/prod/` — 3-node HA cluster (talos01/02/03 @ `.21-.23`, VIP @ `.20`) on a **dedicated bare-metal Proxmox VE host**
-- `infra/terraform/environments/test/` — bare-metal Proxmox VE host (same architecture as prod)
+Not all of `manifests/` is deployed: an app is live only if listed in an ApplicationSet. Currently *not* wired up: `monitoring/{crowdsec,loki,tempo,timescale}`, `sec/*`, `data/litellm`, `devops-tools/renovate`, `p2p/qbittorrent` (commented out). Check `apps/` before assuming something runs.
 
-Both environments share the same modules under `infra/terraform/modules/`.
+## How deployment works
 
-### Host Configuration — Ansible in `infra/ansible/`
+1. **Bootstrap** (`BITWARDEN_ACCESS_TOKEN=… ./manifests/tooling/bootstrap`, needs `ENV`, `DOMAIN`, `BITWARDEN_ORG_ID`, `BITWARDEN_PROJECT_ID` exported, e.g. `set -a; source .env; set +a`; requires kubectl, helm, envsubst, yq): CRDs → Cilium (helm, version read from its kustomization via `yq`, then the env overlay) → cert-manager → External Secrets Operator + Bitwarden SDK server → ArgoCD. After that ArgoCD takes over.
+2. **Self-managing ArgoCD.** `devops-tools/argocd/overlays/<env>/application.yaml` defines an `apps` Application that syncs `apps/<env>` with `directory.recurse: true`. So adding/editing a file under `apps/<env>/` is the whole deploy step.
+3. **ApplicationSets** (namespace `devops-tools`) use a `list` generator and a template pointing at `manifests/...` on `main`. Two shapes exist: `elements: [{name}]` with path `./manifests/<group>/{{name}}` (media, p2p, monitoring, data), or `elements: [{name, path, namespace}]` when apps differ in path/namespace (network, storage, gpu, devops-tools). Follow whichever the target file already uses. Each template sets `CreateNamespace=true`, `ServerSideApply=true` and `managedNamespaceMetadata` with pod-security labels — **namespace policy lives in `apps/`**, not in `manifests/` (varies per group: `baseline`/`privileged` enforce; `audit: restricted` everywhere).
+4. **Sync waves** (annotation on the ApplicationSet/Application): `crds` = `-3`, `storage`, `data`, `external-secrets` = `-2`, everything else default `0`.
+5. **Variable substitution in ArgoCD** is done by a Config Management Plugin (`infra-envsubst`, defined in `devops-tools/argocd/base/values.yaml`): for any directory with a `kustomization.yaml` it runs `kustomize build . --enable-helm | envsubst` over every variable present in the `infra-config` ConfigMap environment (`ENV`, `DOMAIN`, Bitwarden IDs). So `${DOMAIN}` etc. in manifests (e.g. `"yubal.${DOMAIN}"`) is resolved at sync time. Consequence: **every deployed app directory must have a `kustomization.yaml`**, and literal `${VAR}` text matching one of those env vars will be replaced.
 
-Ansible playbook (`pve-config.yaml`) to prepare Proxmox VE hosts: switch to no-subscription repos, harden SSH, create the Terraform service user/role/token, and install host-level monitoring.
+## Adding or changing an app
 
-## Full Bootstrap
+- New app = create `manifests/<group>/<app>/kustomization.yaml` (+ files) **and** add it to the right `apps/<env>/<group>.yaml` list (prod, and test if it exists there). A new group needs a new file in `apps/<env>/` copying an existing one.
+- Typical app dir: a `kustomization.yaml` with `helmCharts` (+ `valuesFile: values.yaml`) and extra plain resources (`external-secret.yaml`, `http-route.yaml`, `pvc.yaml`, `network-policy.yaml`, `cronjob.yaml`). Remote chart versions are pinned in `kustomization.yaml` and bumped by Renovate.
+- Simple self-hosted containers use the local `base-app` chart: `helmGlobals.chartHome: ../../charts`, `helmCharts: [{name: base-app, releaseName: <app>, valuesFile: values.yaml}]`. One app dir can hold several releases (see `media/yubal`, with `values-*.yaml`). Chart values worth knowing: `image`, `ports`, `service`, `storage` (creates a PVC), `httpRoute`, `env`/`envFrom`, `volumes`/`volumeMounts`, `initContainers`, `resources`, `strategy` (default `Recreate`). Prefer it over hand-written Deployments.
+- Per-env differences use kustomize `base/` + `overlays/{prod,test}/` (see `network/cilium`, `devops-tools/argocd`).
+- **Secrets**: never commit secret values. Use `ExternalSecret` (`external-secrets.io/v1`) with `secretStoreRef: {name: bitwarden-secretsmanager, kind: ClusterSecretStore}`; `remoteRef.key` is the secret name in Bitwarden Secrets Manager.
+- **Exposure**: `HTTPRoute` (Gateway API) with `parentRefs: [{name: cluster-gateway, namespace: network, sectionName: https}]` and hostname `<app>.${DOMAIN}`. (`base-app`'s `httpRoute` defaults use a different placeholder gateway name — override them.) Gateway/Envoy config is in `manifests/network/envoy`; LB pool/L2 announcement in `network/cilium`.
+- Pods must satisfy `pod-security.kubernetes.io/audit: restricted`; groups that need more are set `privileged` in their ApplicationSet (storage, network, gpu, monitoring, p2p) — don't loosen further without reason.
 
-One-shot cluster bootstrap from scratch (no existing cluster required):
+## CRDs
+
+`manifests/crds/kustomization.yaml` pulls CRDs from remote release URLs (Gateway API, ArgoCD, External Secrets, cert-manager, Envoy Gateway, Piraeus) so ArgoCD manages their upgrades; charts are installed with CRD install disabled. Renovate tracks those URLs via a custom regex manager, so keep the URL forms `…/releases/download/<ver>/…` or `raw.githubusercontent.com/<org>/<repo>/<ver>/…`. When bumping a chart that ships CRDs (cert-manager, external-secrets, envoy gateway, piraeus), keep the matching CRD URL version in sync (Renovate groups these packages).
+
+## Commands
+
+There is no test suite; validation is rendering.
 
 ```bash
-BITWARDEN_ACCESS_TOKEN=<your-token> ./manifests/tooling/bootstrap
+# Render one app (never apply raw manifests; always render through kustomize)
+kubectl kustomize --enable-helm manifests/<group>/<app>
+
+# Render as ArgoCD would (with variables substituted)
+set -a; source .env; set +a
+kubectl kustomize --enable-helm manifests/<group>/<app> | envsubst
+
+# Manual apply path (what bootstrap does)
+kubectl kustomize --enable-helm <dir> | envsubst '${DOMAIN}' | kubectl apply --server-side --force-conflicts -f -
 ```
 
-This installs CRDs → CNI (Container Network Interface) → Certificate Management → External Secrets Operator → ArgoCD. After bootstrap, ArgoCD takes over and deploys all other applications via GitOps.
+`--enable-helm` downloads charts into `<app>/charts/`, which is gitignored (`**/charts`); `manifests/charts/` is tracked despite that pattern, so new files there need `git add -f`. After any change, render every app you touched and confirm it succeeds.
 
-ESO bootstrap requires a Bitwarden Secrets Manager machine account access token. Create one in your Bitwarden SM organization with access to the project containing your secrets.
+`.env.example` is the template for `.env`; `.env`, `.env.prod`, `.env.test` are gitignored — don't commit or echo them.
 
-## Variable Substitution
+### Terraform (`infra/terraform/environments/<env>`)
 
-Manifests use `envsubst` for: `ENV`, `DOMAIN`, `BITWARDEN_ORG_ID`, `BITWARDEN_PROJECT_ID`, `BITWARDEN_ACCESS_TOKEN`.
-Template a copy of `.env.example` with actual values before deploying.
+Standard `terraform init/plan/apply` in the environment directory, with `terraform.tfvars` copied from `terraform.tfvars.example` (gitignored; holds the Proxmox API token). The env `main.tf` chains `talos-image` → `talos-vm` → `talos-cluster` and writes `kubeconfig`/`talosconfig` next to it (gitignored, sensitive). `prod` and `test` mirror each other; keep them in step when changing one. State is local and gitignored.
 
-## Manifest Rendering
+### Ansible (`infra/ansible`)
 
-Most manifests are rendered via `kubectl kustomize --enable-helm` piped into `kubectl apply --server-side --force-conflicts`.
-Never apply manifests directly — always go through kustomize first.
+`ansible-playbook -i inventory.<prod|test>.ini pve-config.yaml` (add `--ask-pass` on the very first run before the SSH key is installed). `.tool-versions` pins Python for this directory; `.ansible/` is local tooling and gitignored.
 
-## Key Conventions
+## Conventions
 
-- All namespaces enforce `pod-security.kubernetes.io/audit: restricted` (audit-version: latest)
-- ArgoCD sync-waves: CRDs `-3`, storage `-2`, others default `0`
-- ArgoCD uses `CreateNamespace=true` and `ServerSideApply=true`
-- Renovate auto-merges minor/patch Helm chart updates (`renovate.json`)
-- CI validates all YAML manifests on PR/push
-
-## Directory Ownership
-
-| Directory | Purpose |
-|---|---|
-| `apps/` | ArgoCD ApplicationSet definitions (per environment) |
-| `infra/ansible/` | Ansible playbook for Proxmox VE host configuration |
-| `infra/terraform/environments/prod/` | Terraform: 3-node prod cluster (bare-metal PVE host) |
-| `infra/terraform/environments/test/` | Terraform: test cluster (bare-metal PVE host) |
-| `infra/terraform/modules/` | Shared Terraform modules (talos-image, talos-vm, talos-cluster) |
-| `manifests/` | All Kubernetes/Helm manifests |
-| `manifests/charts/` | Local Helm charts (base-app) |
-| `manifests/crds/` | Cluster CRDs (remote sources via kustomize) |
-| `manifests/tooling/` | Bootstrap orchestrator script |
+- YAML, 2-space indent; plain commit messages (short imperative/lowercase is the norm here).
+- Don't touch pinned image digests/chart versions without being asked — Renovate owns version bumps.
+- Don't run `kubectl apply`, `terraform apply`, `ansible-playbook` or the bootstrap script against a real cluster/host unless explicitly asked; rendering (`kubectl kustomize`) and `terraform validate/plan` are the safe checks.
