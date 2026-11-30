@@ -75,5 +75,6 @@ Standard `terraform init/plan/apply` in the environment directory, with `terrafo
 ## Conventions
 
 - YAML, 2-space indent; plain commit messages (short imperative/lowercase is the norm here).
+- **Keep documentation in sync.** After making changes, check whether any docs are now stale or incomplete and update them in the same change. This includes this file (e.g. new/removed apps or groups, the "not wired up" list, layout, deployment or bootstrap behavior, commands, conventions), READMEs, `.env.example`, and any comments describing the changed behavior. Skip it only when nothing documented is affected.
 - Don't touch pinned image digests/chart versions without being asked — Renovate owns version bumps.
 - Don't run `kubectl apply`, `terraform apply`, `ansible-playbook` or the bootstrap script against a real cluster/host unless explicitly asked; rendering (`kubectl kustomize`) and `terraform validate/plan` are the safe checks.
