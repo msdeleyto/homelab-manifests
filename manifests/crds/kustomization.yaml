@@ -4,7 +4,7 @@ kind: Kustomization
 resources:
 - https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.5.1/standard-install.yaml
 # Kept here so ArgoCD manages their upgrades after bootstrap.
-- https://github.com/argoproj/argo-cd/manifests/crds?ref=v3.6.3
+- https://github.com/argoproj/argo-cd/manifests/crds?ref=v3.6.4
 # external-secrets chart 2.15.0 (installCRDs: false)
 - https://raw.githubusercontent.com/external-secrets/external-secrets/v2.15.0/deploy/crds/bundle.yaml
 # cert-manager chart v1.21.3 (crds.enabled: false)
