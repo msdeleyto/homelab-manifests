@@ -38,3 +38,13 @@ spec:
       name: yubal-1
       port: 8000
       weight: 1
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    filters:
+    - type: ExtensionRef
+      extensionRef:
+        group: gateway.envoyproxy.io
+        kind: HTTPRouteFilter
+        name: yubal-no-instance
