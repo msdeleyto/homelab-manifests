@@ -1,3 +1,14 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: HTTPRouteFilter
+metadata:
+  name: yubal-no-instance
+spec:
+  directResponse:
+    statusCode: 404
+    body:
+      type: Inline
+      inline: "no yubal instance for this account"
+---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
