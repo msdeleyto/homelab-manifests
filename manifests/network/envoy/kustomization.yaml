@@ -11,3 +11,5 @@ helmCharts:
 resources:
 - envoyproxy.yaml
 - gateway.yaml
+- external-secret.yaml
+- security-policy.yaml

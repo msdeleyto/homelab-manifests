@@ -1,0 +1,54 @@
+# Google OIDC for every HTTPRoute attached to the https listener.
+# Routes that must not sit behind a browser login (Jellyfin clients, Argo CD CLI)
+# opt out with an empty SecurityPolicy next to the route (see media/jellyfin, devops-tools/argocd).
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: google-oidc
+  namespace: network
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: cluster-gateway
+    sectionName: https
+  oidc:
+    provider:
+      issuer: https://accounts.google.com
+    clientIDRef:
+      name: google-oidc
+    clientSecret:
+      name: google-oidc
+    scopes:
+    - openid
+    - email
+    - profile
+    redirectURL: https://auth.${DOMAIN}/oauth2/callback
+    logoutPath: /logout
+    cookieDomain: ${DOMAIN}
+    cookieNames:
+      idToken: oidc-id-token
+    refreshToken: true
+  # Google lets any Google account finish the login, so validate the ID token
+  # and only allow the listed emails. Anything else gets 403.
+  jwt:
+    providers:
+    - name: google
+      issuer: https://accounts.google.com
+      remoteJWKS:
+        uri: https://www.googleapis.com/oauth2/v3/certs
+      extractFrom:
+        cookies:
+        - oidc-id-token
+  authorization:
+    defaultAction: Deny
+    rules:
+    - name: allowed-users
+      action: Allow
+      principal:
+        jwt:
+          provider: google
+          claims:
+          - name: email
+            # YAML list from infra-config, e.g. ["a@gmail.com","b@gmail.com"]
+            values: ${GOOGLE_ALLOWED_EMAILS}

@@ -1,0 +1,10 @@
+# Opt out of the gateway-wide Google OIDC: Jellyfin apps/TV clients use Jellyfin's own auth.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: jellyfin-no-oidc
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: jellyfin
