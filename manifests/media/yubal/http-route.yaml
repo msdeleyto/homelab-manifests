@@ -12,13 +12,29 @@ spec:
   hostnames:
   - "yubal.${DOMAIN}"
   rules:
-  - backendRefs:
-    - group: ''
-      kind: Service
-      name: yubal-router
-      port: 8080
-      weight: 1
-    matches:
+  - matches:
     - path:
         type: PathPrefix
         value: /
+      headers:
+      - name: X-Auth-Email
+        value: "${YUBAL_EMAIL_0}"
+    backendRefs:
+    - group: ''
+      kind: Service
+      name: yubal-0
+      port: 8000
+      weight: 1
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+      headers:
+      - name: X-Auth-Email
+        value: "${YUBAL_EMAIL_1}"
+    backendRefs:
+    - group: ''
+      kind: Service
+      name: yubal-1
+      port: 8000
+      weight: 1

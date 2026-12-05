@@ -40,6 +40,12 @@ spec:
       extractFrom:
         cookies:
         - oidc-id-token
+      # Verified email as a header (overwrites any client value), then re-match the route
+      # so HTTPRoutes can select a backend by user (see media/yubal/http-route.yaml).
+      claimToHeaders:
+      - header: X-Auth-Email
+        claim: email
+      recomputeRoute: true
   authorization:
     defaultAction: Deny
     rules:

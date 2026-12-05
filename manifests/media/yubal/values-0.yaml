@@ -1,0 +1,11 @@
+nameOverride: yubal-0
+fullnameOverride: yubal-0
+
+volumes:
+- name: config
+  persistentVolumeClaim:
+    claimName: yubal-config-0
+- name: data
+  nfs:
+    server: nas.homelab
+    path: /volume1/data/media/music/user-0
