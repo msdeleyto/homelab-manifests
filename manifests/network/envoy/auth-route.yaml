@@ -1,0 +1,40 @@
+# Host for the Google OIDC redirect URI. Envoy Gateway attaches the OIDC filter per route,
+# so the callback host needs a route; the filter answers /oauth2/callback itself and
+# anything else on this host just gets the static response below.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: HTTPRouteFilter
+metadata:
+  name: auth-direct-response
+  namespace: network
+spec:
+  directResponse:
+    statusCode: 200
+    body:
+      type: Inline
+      inline: "authenticated"
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: auth-route
+  namespace: network
+spec:
+  parentRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: cluster-gateway
+    namespace: network
+    sectionName: https
+  hostnames:
+  - "auth.${DOMAIN}"
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    filters:
+    - type: ExtensionRef
+      extensionRef:
+        group: gateway.envoyproxy.io
+        kind: HTTPRouteFilter
+        name: auth-direct-response

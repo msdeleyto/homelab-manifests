@@ -13,3 +13,4 @@ resources:
 - gateway.yaml
 - external-secret.yaml
 - security-policy.yaml
+- auth-route.yaml
