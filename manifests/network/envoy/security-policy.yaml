@@ -1,6 +1,6 @@
 # Google OIDC for every HTTPRoute attached to the https listener.
-# Routes that must not sit behind a browser login (Jellyfin clients, Argo CD CLI)
-# opt out with an empty SecurityPolicy next to the route (see media/jellyfin, devops-tools/argocd).
+# Routes that must not sit behind this login (Jellyfin clients; Argo CD and Grafana, which do their own Google OIDC)
+# opt out with an empty SecurityPolicy next to the route (see media/jellyfin, devops-tools/argocd, monitoring/grafana).
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:
@@ -24,7 +24,7 @@ spec:
     - email
     - profile
     redirectURL: https://auth.${DOMAIN}/oauth2/callback
-    logoutPath: /logout
+    logoutPath: /oauth2/logout
     cookieDomain: ${DOMAIN}
     cookieNames:
       idToken: oidc-id-token

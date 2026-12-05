@@ -34,6 +34,12 @@ configs:
             command: [sh, -c, find . -name kustomization.yaml]
   cm:
     create: true
+    oidc.config: |
+      name: Google
+      issuer: https://accounts.google.com
+      clientID: $oidc.google.clientID
+      clientSecret: $oidc.google.clientSecret
+      requestedScopes: [openid, profile, email]
     resource.customizations: |
       argoproj.io/Application:
         health.lua: |
@@ -58,9 +64,7 @@ configs:
       - .spec.data[].remoteRef.decodingStrategy
       - .spec.data[].remoteRef.metadataPolicy
   rbac:
-    create: true
-    policy.csv: |
-      g, admin, role:admin
+    create: false # argocd-rbac-cm comes from argocd-rbac-external-secret
 
 redis:
   enabled: true

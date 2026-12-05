@@ -1,4 +1,3 @@
-# Opt out of the gateway-wide Google OIDC: Argo CD CLI/API use their own token auth.
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:

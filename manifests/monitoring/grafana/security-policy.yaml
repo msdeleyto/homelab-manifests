@@ -1,0 +1,10 @@
+# Opt out of the gateway-wide Google OIDC: Grafana does its own Google login.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: grafana-no-oidc
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: grafana-route

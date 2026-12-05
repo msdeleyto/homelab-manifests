@@ -16,3 +16,4 @@ helmCharts:
 resources:
 - external-secrets.yaml
 - httproute.yaml
+- security-policy.yaml
