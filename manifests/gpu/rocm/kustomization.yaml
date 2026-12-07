@@ -6,7 +6,7 @@ namespace: kube-amd-gpu
 helmCharts:
 - name: gpu-operator-charts
   repo: https://rocm.github.io/gpu-operator
-  version: v1.4.0
+  version: v1.5.1
   releaseName: amd-gpu-operator
   includeCRDs: true
   valuesFile: values.yaml
