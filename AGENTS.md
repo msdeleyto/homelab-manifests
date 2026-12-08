@@ -6,7 +6,7 @@ Guidance for AI coding agents working in this repository. Derived from the code 
 
 GitOps source of truth for a homelab: Kubernetes/Helm manifests deployed by ArgoCD, plus the Terraform/Ansible that builds the Talos-on-Proxmox clusters underneath. Two environments, `prod` and `test`, with the same architecture (3 Talos nodes behind a VIP on a bare-metal Proxmox host; VIP `192.168.10.20` prod, `192.168.10.30` test).
 
-Git remote is `msdeleyto/homelab-manifests`. ArgoCD tracks `main`, so **anything merged to `main` is deployed automatically** (`prune` + `selfHeal` on). Renovate opens dependency PRs and auto-merges minor/patch (non-`0.x`) updates, so a render error on `main` reaches the cluster quickly.
+Git remote is `msdeleyto/homelab-manifests`. ArgoCD tracks `main`, so **anything merged to `main` is deployed automatically** (`prune` + `selfHeal` on). Renovate opens dependency PRs and auto-merges minor/patch (non-`0.x`) updates once they are 5 days old (`minimumReleaseAge`), except under `manifests/{crds,network,storage,gpu,monitoring,p2p,devops-tools/argocd}`, which need manual review (privileged or cluster-wide components). A render error on `main` still reaches the cluster quickly.
 
 ## Layout
 

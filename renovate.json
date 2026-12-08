@@ -1,6 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:best-practices"],
+  "minimumReleaseAge": "5 days",
+  "internalChecksFilter": "strict",
   "customManagers": [
     {
       "customType": "regex",
@@ -20,8 +22,16 @@
       "automerge": true
     },
     {
-      "matchPackageNames": ["linuxserver/jackett"],
-      "automerge": true
+      "matchFileNames": [
+        "manifests/crds/**",
+        "manifests/network/**",
+        "manifests/storage/**",
+        "manifests/gpu/**",
+        "manifests/monitoring/**",
+        "manifests/p2p/**",
+        "manifests/devops-tools/argocd/**"
+      ],
+      "automerge": false
     },
     {
       "matchPackageNames": ["/cert-manager/"],
