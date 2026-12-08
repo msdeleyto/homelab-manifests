@@ -50,13 +50,14 @@ variable "talos_schematic_id" {
 }
 
 # ---------------------------------------------------------------------------
-# Cluster — 3 control-plane nodes (talos-03 with GPU passthrough)
+# Cluster — control-plane / worker nodes
 # ---------------------------------------------------------------------------
 variable "nodes" {
   description = "Map of Talos node definitions for the prod environment."
   type = map(object({
     vmid         = number
     ip           = string
+    hostname     = string
     controlplane = bool
     cpu_cores    = number
     memory_mb    = number

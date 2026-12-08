@@ -33,6 +33,7 @@ variable "nodes" {
   description = "Map of node definitions (control-plane only; extra attributes passed by callers are ignored)"
   type = map(object({
     ip           = string
+    hostname     = string
     controlplane = bool
     gpu_mapping  = optional(string)
   }))
@@ -43,8 +44,8 @@ variable "nodes" {
   }
 
   validation {
-    condition     = alltrue([for _, v in var.nodes : v.controlplane])
-    error_message = "This module only supports control-plane nodes; every entry must have controlplane = true."
+    condition     = anytrue([for _, v in var.nodes : v.controlplane])
+    error_message = "At least one control-plane node is needed."
   }
 }
 

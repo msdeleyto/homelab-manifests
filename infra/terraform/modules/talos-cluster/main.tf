@@ -8,7 +8,7 @@ terraform {
 }
 
 locals {
-  first_controlplane = sort(keys(var.nodes))[0]
+  first_controlplane = sort([for name, node in var.nodes : name if node.controlplane])[0]
 
   base_kernel_modules = [
     {
@@ -28,31 +28,8 @@ locals {
       name = "amdgpu"
     }
   ]
-}
 
-# ---------------------------------------------------------------------------
-# Machine secrets — generated once and stored in Terraform state.
-# These contain the Talos PKI, etcd encryption key, etc.
-# ---------------------------------------------------------------------------
-resource "talos_machine_secrets" "this" {}
-
-# ---------------------------------------------------------------------------
-# Machine configuration — one per node, templated from patches
-# ---------------------------------------------------------------------------
-data "talos_machine_configuration" "controlplane" {
-  for_each = var.nodes
-
-  cluster_name     = var.cluster_name
-  cluster_endpoint = "https://${var.cluster_vip}:6443"
-  machine_type     = "controlplane"
-  machine_secrets  = talos_machine_secrets.this.machine_secrets
-
-  # Pinned so a provider upgrade (which bumps the embedded Talos SDK) cannot
-  # silently regenerate every node's machine configuration.
-  talos_version      = var.talos_version
-  kubernetes_version = var.kubernetes_version
-
-  config_patches = [
+  common_patches = { for name, node in var.nodes : name => concat([
     # Static addressing for the primary interface.
     yamlencode({
       apiVersion = "v1alpha1"
@@ -60,19 +37,11 @@ data "talos_machine_configuration" "controlplane" {
       name       = "eth0"
       up         = true
       addresses = [
-        { address = each.value.ip }
+        { address = node.ip }
       ]
       routes = [
         { gateway = var.gateway }
       ]
-    }),
-
-    # Control-plane VIP (Talos L2 VIP).
-    yamlencode({
-      apiVersion = "v1alpha1"
-      kind       = "Layer2VIPConfig"
-      name       = var.cluster_vip
-      link       = "eth0"
     }),
 
     # DRBD modules for Piraeus / LINSTOR replicated storage, plus amdgpu on the
@@ -80,7 +49,7 @@ data "talos_machine_configuration" "controlplane" {
     join("---\n", [
       for kmod in concat(
         local.base_kernel_modules,
-        each.value.gpu_mapping != null ? local.gpu_kernel_modules : []
+        node.gpu_mapping != null ? local.gpu_kernel_modules : []
         ) : yamlencode(merge(
           {
             apiVersion = "v1alpha1"
@@ -104,26 +73,6 @@ data "talos_machine_configuration" "controlplane" {
       }
     }),
 
-    yamlencode({
-      apiVersion = "v1alpha1"
-      kind       = "KubeFlannelCNIConfig"
-      "$patch"   = "delete"
-    }),
-
-    yamlencode({
-      apiVersion = "v1alpha1"
-      kind       = "KubeProxyConfig"
-      enabled    = false
-    }),
-
-    yamlencode({
-      apiVersion = "v1alpha1"
-      kind       = "KubeNodeConfig"
-      taints = {
-        "$patch" = "delete"
-      }
-    }),
-
     # Local-path-provisioner user volume — carved from free space on the
     # system (OS) disk.  Mounted at /var/mnt/local-path-provisioner and
     # used by the Rancher Local Path Provisioner for dynamic PVCs.
@@ -139,15 +88,92 @@ data "talos_machine_configuration" "controlplane" {
         maxSize = var.local_path_volume_size
       }
     }),
-  ]
+
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "HostnameConfig"
+      auto       = "off"
+      hostname   = node.hostname
+    })
+  ])}
+}
+
+# ---------------------------------------------------------------------------
+# Machine secrets — generated once and stored in Terraform state.
+# These contain the Talos PKI, etcd encryption key, etc.
+# ---------------------------------------------------------------------------
+resource "talos_machine_secrets" "this" {}
+
+# ---------------------------------------------------------------------------
+# Machine configuration — one per node, templated from patches
+# ---------------------------------------------------------------------------
+data "talos_machine_configuration" "controlplane" {
+  for_each = { for name, node in var.nodes : name => node if node.controlplane }
+
+  cluster_name     = var.cluster_name
+  cluster_endpoint = "https://${var.cluster_vip}:6443"
+  machine_type     = "controlplane"
+  machine_secrets  = talos_machine_secrets.this.machine_secrets
+
+  # Pinned so a provider upgrade (which bumps the embedded Talos SDK) cannot
+  # silently regenerate every node's machine configuration.
+  talos_version      = var.talos_version
+  kubernetes_version = var.kubernetes_version
+
+  config_patches = concat(local.common_patches[each.key], [
+    # Control-plane VIP (Talos L2 VIP).
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "Layer2VIPConfig"
+      name       = var.cluster_vip
+      link       = "eth0"
+    }),
+
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeFlannelCNIConfig"
+      "$patch"   = "delete"
+    }),
+
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeProxyConfig"
+      enabled    = false
+    }),
+  ])
+}
+
+data "talos_machine_configuration" "worker" {
+  for_each = { for name, node in var.nodes : name => node if !node.controlplane }
+
+  cluster_name     = var.cluster_name
+  cluster_endpoint = "https://${var.cluster_vip}:6443"
+  machine_type     = "worker"
+  machine_secrets  = talos_machine_secrets.this.machine_secrets
+
+  # Pinned so a provider upgrade (which bumps the embedded Talos SDK) cannot
+  # silently regenerate every node's machine configuration.
+  talos_version      = var.talos_version
+  kubernetes_version = var.kubernetes_version
+
+  config_patches = local.common_patches[each.key]
 }
 
 # Apply configuration to each control plane node
 resource "talos_machine_configuration_apply" "controlplane" {
-  for_each = var.nodes
+  for_each = { for name, node in var.nodes : name => node if node.controlplane }
 
   client_configuration        = talos_machine_secrets.this.client_configuration
   machine_configuration_input = data.talos_machine_configuration.controlplane[each.key].machine_configuration
+  node                        = var.node_addresses[each.key]
+  endpoint                    = var.node_addresses[each.key]
+}
+
+resource "talos_machine_configuration_apply" "worker" {
+  for_each = { for name, node in var.nodes : name => node if !node.controlplane }
+
+  client_configuration        = talos_machine_secrets.this.client_configuration
+  machine_configuration_input = data.talos_machine_configuration.worker[each.key].machine_configuration
   node                        = var.node_addresses[each.key]
   endpoint                    = var.node_addresses[each.key]
 }
