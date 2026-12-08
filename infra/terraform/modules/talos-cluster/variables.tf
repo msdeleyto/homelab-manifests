@@ -30,7 +30,7 @@ variable "talos_schematic_id" {
 }
 
 variable "nodes" {
-  description = "Map of node definitions (control-plane only; extra attributes passed by callers are ignored)"
+  description = "Map of control-plane and worker node definitions (extra attributes passed by callers are ignored)"
   type = map(object({
     ip           = string
     hostname     = string

@@ -82,9 +82,9 @@ controller:
   resources:
     requests:
       cpu: 100m
-      memory: 320Mi
+      memory: 512Mi
     limits:
-      memory: 640Mi
+      memory: 1280Mi
 
 server:
   replicas: 1
@@ -104,9 +104,9 @@ repoServer:
   resources:
     requests:
       cpu: 50m
-      memory: 64Mi
+      memory: 256Mi
     limits:
-      memory: 128Mi
+      memory: 512Mi
   rbac:
   - verbs:
     - get

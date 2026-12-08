@@ -23,7 +23,8 @@ cluster_name = "homelab"
 cluster_vip  = "192.168.10.20"
 gateway      = "192.168.10.1"
 
-# 1 cp and 2 worker nodes (talos03 has AMD GPU passthrough)
+# 1 control-plane and 2 worker nodes (talos03 has AMD GPU passthrough).
+# On an existing cluster, hostname must match the name in `kubectl get nodes`.
 # nodes = {
 #   "talos01" = { vmid = 101, ip = "192.168.10.21/24", hostname = "node-a", controlplane = true, cpu_cores = 4, memory_mb = 6144, os_disk_gb = 48, data_disk_gb = 72, mac_address = "AC:24:11:AA:BB:01" }
 #   "talos02" = { vmid = 102, ip = "192.168.10.22/24", hostname = "node-b", controlplane = false, cpu_cores = 4, memory_mb = 14336, os_disk_gb = 48, data_disk_gb = 72, mac_address = "AC:24:11:AA:BB:02" }

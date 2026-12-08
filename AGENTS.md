@@ -4,7 +4,7 @@ Guidance for AI coding agents working in this repository. Derived from the code 
 
 ## What this repo is
 
-GitOps source of truth for a homelab: Kubernetes/Helm manifests deployed by ArgoCD, plus the Terraform/Ansible that builds the Talos-on-Proxmox clusters underneath. Two environments, `prod` and `test`, with the same architecture (3 Talos nodes behind a VIP on a bare-metal Proxmox host; VIP `192.168.10.20` prod, `192.168.10.30` test).
+GitOps source of truth for a homelab: Kubernetes/Helm manifests deployed by ArgoCD, plus the Terraform/Ansible that builds the Talos-on-Proxmox clusters underneath. Two environments, `prod` and `test`, with the same architecture (1 Talos control-plane node and 2 workers on a bare-metal Proxmox host, with the Kubernetes API on a VIP: `192.168.10.20` prod, `192.168.10.30` test). The control plane keeps the default Talos taint, so only pods that tolerate it run there.
 
 Git remote is `msdeleyto/homelab-manifests`. ArgoCD tracks `main`, so **anything merged to `main` is deployed automatically** (`prune` + `selfHeal` on). Renovate opens dependency PRs and auto-merges minor/patch (non-`0.x`) updates once they are 5 days old (`minimumReleaseAge`), except under `manifests/{crds,network,storage,gpu,monitoring,p2p,devops-tools/argocd}`, which need manual review (privileged or cluster-wide components). A render error on `main` still reaches the cluster quickly.
 
@@ -67,7 +67,9 @@ kubectl kustomize --enable-helm <dir> | envsubst '${DOMAIN}' | kubectl apply --s
 
 ### Terraform (`infra/terraform/environments/<env>`)
 
-Standard `terraform init/plan/apply` in the environment directory, with `terraform.tfvars` copied from `terraform.tfvars.example` (gitignored; holds the Proxmox API token). The env `main.tf` chains `talos-image` → `talos-vm` → `talos-cluster` and writes `kubeconfig`/`talosconfig` next to it (gitignored, sensitive). `prod` and `test` mirror each other; keep them in step when changing one. State is local and gitignored.
+Standard `terraform init/plan/apply` in the environment directory, with `terraform.tfvars` copied from `terraform.tfvars.example` (gitignored; holds the Proxmox API token). The env `main.tf` chains `talos-image` → `talos-vm` → `talos-cluster` and writes `kubeconfig`/`talosconfig` next to it (gitignored, sensitive). `prod` and `test` mirror each other; keep them in step when changing one. State is stored in S3 (`homelab-infra` bucket, one key per env) and holds the cluster secrets.
+
+Each entry in `nodes` sets its role with `controlplane` and requires a `hostname`, which on a running cluster must match the name in `kubectl get nodes`. `talos-cluster` has separate machine config and apply resources for control-plane and worker nodes, sharing `local.common_patches`. Changing the role of a running node needs the node reset first, one node at a time; don't do it with a plain `terraform apply`.
 
 ### Ansible (`infra/ansible`)
 
