@@ -1,4 +1,4 @@
-ansible==14.7.0
+ansible==15.1.0
 ansible-compat==26.11.1
 ansible-core==2.22.1
 ansible-lint==26.11.1
