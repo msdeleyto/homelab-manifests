@@ -1,0 +1,115 @@
+name: CI Gate
+
+on:
+  pull_request:
+    branches:
+    - main
+  push:
+    branches:
+    - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      manifests: ${{ steps.filter.outputs.manifests }}
+      terraform: ${{ steps.filter.outputs.terraform }}
+      ansible: ${{ steps.filter.outputs.ansible }}
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+
+    - uses: ./.github/actions/detect-changes
+      id: filter
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+
+    - uses: ./.github/actions/gitleaks
+
+  validate-manifests:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.manifests == 'true'
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        persist-credentials: false
+
+    - uses: ./.github/actions/validate-manifests
+
+  validate-terraform:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.terraform == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [prod, test]
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        persist-credentials: false
+
+    - uses: ./.github/actions/validate-terraform
+      with:
+        environment: ${{ matrix.env }}
+
+  lint-ansible:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.ansible == 'true'
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        persist-credentials: false
+
+    - uses: ./.github/actions/lint-ansible
+
+  ci-gate-passed:
+    needs:
+    - detect-changes
+    - gitleaks
+    - validate-manifests
+    - validate-terraform
+    - lint-ansible
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+    - name: Check job results
+      env:
+        NEEDS: ${{ toJSON(needs) }}
+      run: |
+        echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+
+        if echo "$NEEDS" | jq -e 'any(.[]; .result == "failure" or .result == "cancelled")' >/dev/null; then
+          echo "::error::One or more jobs failed or were cancelled"
+          exit 1
+        fi
+
+  notify-result:
+    runs-on: ubuntu-latest
+    needs: ci-gate-passed
+    if: ${{ always() && github.event_name == 'push' && github.event.sender.login == 'homelab-renovate-app[bot]' }}
+    steps:
+    - name: Send job result to slack
+      uses: slackapi/slack-github-action@0d95c9a7becc1e6e297d76df9bc735c44f4cbcbc # v3.0.5
+      with:
+        webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
+        webhook-type: incoming-webhook
+        payload: |
+          text: "\"${{ github.event.head_commit.message }}\" was merged to main with result: *${{ needs.ci-gate-passed.result }}*"

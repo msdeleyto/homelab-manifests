@@ -1,0 +1,44 @@
+name: Validate manifests
+description: >
+  Renders every kustomization and lints/templates every Helm chart in the repo.
+  Requires a checkout, kubectl and helm (both preinstalled on ubuntu runners).
+
+runs:
+  using: composite
+  steps:
+  - name: Validate kustomizations
+    shell: bash
+    run: |
+      kustomization_dirs=$(find . -type f -name 'kustomization.yaml' -exec dirname {} \; | sed 's|^\./||')
+
+      if [[ -z "${kustomization_dirs}" ]]; then
+        echo "No kustomization.yaml files found."
+        exit 0
+      fi
+
+      while read dir; do
+        echo "Validating kustomization in directory: ${dir}"
+
+        if [[ -f "${dir}/Chart.yaml" ]]; then
+          (cd "${dir}" && helm dependency build)
+        fi
+        kubectl kustomize "${dir}" --enable-helm
+      done <<< "${kustomization_dirs}"
+
+  - name: Validate Helm charts
+    shell: bash
+    run: |
+      helm_dirs=$(find . -type f -name 'Chart.yaml' -exec dirname {} \; | sed 's|^\./||')
+
+      if [[ -z "${helm_dirs}" ]]; then
+        echo "No Chart.yaml files found."
+        exit 0
+      fi
+
+      while read dir; do
+        echo "Validating helm in directory: ${dir}"
+
+        helm lint "${dir}"
+        (cd "${dir}" && helm dependency build)
+        helm template "${dir}" -f "${dir}/values.yaml"
+      done <<< "${helm_dirs}"

@@ -1,0 +1,31 @@
+name: Validate Terraform
+description: Checks formatting and validates one Terraform environment. Requires a checkout.
+
+inputs:
+  environment:
+    description: Directory name under infra/terraform/environments
+    required: true
+  terraform-image:
+    description: Terraform Docker image to use
+    default: hashicorp/terraform:1.14
+
+runs:
+  using: composite
+  steps:
+  - name: Format check
+    shell: bash
+    env:
+      IMAGE: ${{ inputs.terraform-image }}
+    run: |
+      docker run --rm -v "$PWD/infra/terraform:/tf" -w /tf "$IMAGE" \
+        fmt -check -recursive -diff
+
+  - name: Validate ${{ inputs.environment }}
+    shell: bash
+    env:
+      IMAGE: ${{ inputs.terraform-image }}
+      TF_ENV: ${{ inputs.environment }}
+    run: |
+      docker run --rm -v "$PWD/infra/terraform:/tf" -w "/tf/environments/$TF_ENV" \
+        --entrypoint sh "$IMAGE" \
+        -c 'terraform init -backend=false -input=false && terraform validate'
