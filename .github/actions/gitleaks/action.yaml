@@ -1,18 +1,11 @@
 name: Gitleaks
 description: Scans the full repository history for secrets. Requires a checkout with fetch-depth 0.
 
-inputs:
-  gitleaks-image:
-    description: Gitleaks Docker image to use
-    default: ghcr.io/gitleaks/gitleaks:v8.30.0
-
 runs:
   using: composite
   steps:
   - name: Scan repository history for secrets
     shell: bash
-    env:
-      IMAGE: ${{ inputs.gitleaks-image }}
     run: |
-      docker run --rm -v "$PWD:/repo" "$IMAGE" \
+      docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.0 \
         git /repo --redact --verbose

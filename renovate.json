@@ -13,6 +13,14 @@
       ],
       "datasourceTemplate": "github-releases",
       "extractVersionTemplate": "^v?(?<version>\\d+\\.\\d+\\.\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/actions/.+/action\\.yaml$/"],
+      "matchStrings": [
+        "(?:default|IMAGE): (?<depName>[a-z0-9./-]+):(?<currentValue>v?[0-9.]+)(@(?<currentDigest>sha256:[a-f0-9]{64}))?\\n"
+      ],
+      "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [

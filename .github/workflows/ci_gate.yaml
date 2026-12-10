@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   group: ci-gate-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   detect-changes:
@@ -68,6 +68,7 @@ jobs:
     - uses: ./.github/actions/validate-terraform
       with:
         environment: ${{ matrix.env }}
+        format-check: ${{ matrix.env == 'prod' }}
 
   lint-ansible:
     needs: detect-changes
@@ -112,4 +113,4 @@ jobs:
         webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
         webhook-type: incoming-webhook
         payload: |
-          text: "\"${{ github.event.head_commit.message }}\" was merged to main with result: *${{ needs.ci-gate-passed.result }}*"
+          text: ${{ toJSON(format('"{0}" was merged to main with result: *{1}*', github.event.head_commit.message, needs.ci-gate-passed.result)) }}
