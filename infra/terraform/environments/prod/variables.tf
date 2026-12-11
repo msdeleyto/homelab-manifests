@@ -85,3 +85,9 @@ variable "cluster_name" {
   type        = string
   default     = "homelab"
 }
+
+variable "pve_ssh_key_path" {
+  description = "SSH private key used to reach the Proxmox host"
+  type        = string
+  default     = "~/.ssh/pve.id_ed25519"
+}

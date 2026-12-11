@@ -1,0 +1,32 @@
+name: Validate Terraform
+description: Checks formatting and validates one Terraform environment. Requires a checkout.
+
+inputs:
+  environment:
+    description: Directory name under infra/terraform/environments
+    required: true
+  format-check:
+    description: Also run terraform fmt over the whole infra/terraform tree
+    required: true
+
+runs:
+  using: composite
+  steps:
+  - name: Format check
+    if: inputs.format-check == 'true'
+    shell: bash
+    env:
+      IMAGE: hashicorp/terraform:1.14@sha256:1d10ec4073f4ddbdf34a28540a3b9250852ab500cb1c53f68c8bd17d82f474d8
+    run: |
+      docker run --rm -v "$PWD/infra/terraform:/tf" -w /tf "$IMAGE" \
+        fmt -check -recursive -diff
+
+  - name: Validate ${{ inputs.environment }}
+    shell: bash
+    env:
+      IMAGE: hashicorp/terraform:1.14@sha256:1d10ec4073f4ddbdf34a28540a3b9250852ab500cb1c53f68c8bd17d82f474d8
+      TF_ENV: ${{ inputs.environment }}
+    run: |
+      docker run --rm -v "$PWD/infra/terraform:/tf" -w "/tf/environments/$TF_ENV" \
+        --entrypoint sh "$IMAGE" \
+        -c 'terraform init -backend=false -input=false && terraform validate'

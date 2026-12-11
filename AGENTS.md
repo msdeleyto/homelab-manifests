@@ -17,8 +17,8 @@ Git remote is `msdeleyto/homelab-manifests`. ArgoCD tracks `main`, so **anything
 | `manifests/charts/base-app/` | Local generic Helm chart (Deployment, Service, PVC, HTTPRoute, HPA, ServiceAccount). |
 | `manifests/tooling/bootstrap` | Bash script that bootstraps a cluster from nothing. |
 | `infra/terraform/` | `modules/{talos-image,talos-vm,talos-cluster}` shared by `environments/{prod,test}`. |
-| `infra/ansible/pve-config.yaml` | Prepares the Proxmox host (repos, SSH hardening, Terraform user/token, monitoring, GPU passthrough). Inventories per env; Python deps in `requirements.txt`. |
-| `.github/workflows/` | `validate_manifests.yaml` (delegates to a shared workflow in `msdeleyto/gh-actions`) and `tf_renovate.yaml`. |
+| `infra/ansible/pve-config.yaml` | Prepares the Proxmox host (repos, SSH hardening, Terraform user/token, monitoring, GPU passthrough). Inventories per env; Python deps in `requirements.in`, compiled to `requirements.txt`. |
+| `.github/workflows/` | `ci_gate.yaml` (change detection, then gitleaks, manifest rendering/Helm lint, Terraform fmt/validate per env and ansible-lint; the `ci-gate-passed` job is the single required check) with its steps as composite actions in `.github/actions/`, and `tf_renovate.yaml`. |
 
 Not all of `manifests/` is deployed: an app is live only if listed in an ApplicationSet. Currently *not* wired up: `monitoring/{crowdsec,loki,tempo,timescale}`, `sec/*`, `data/litellm`, `devops-tools/renovate`, `p2p/qbittorrent` (commented out). Check `apps/` before assuming something runs.
 
@@ -73,7 +73,7 @@ Each entry in `nodes` sets its role with `controlplane` and requires a `hostname
 
 ### Ansible (`infra/ansible`)
 
-`ansible-playbook -i inventory.<prod|test>.ini pve-config.yaml` (add `--ask-pass` on the very first run before the SSH key is installed). `.tool-versions` pins Python for this directory; `.ansible/` is local tooling and gitignored.
+`ansible-playbook -i inventory.<prod|test>.ini pve-config.yaml` (add `--ask-pass` on the very first run before the SSH key is installed). `.tool-versions` pins Python for this directory (CI's ansible-lint job reads it too). Edit direct deps in `requirements.in`, never `requirements.txt`, then regenerate it there with `pip-compile --output-file=requirements.txt --strip-extras requirements.in` (Renovate's `pip-compile` manager does the same); `.ansible/` is local tooling and gitignored.
 
 ## Conventions
 

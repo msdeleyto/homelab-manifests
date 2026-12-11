@@ -3,6 +3,12 @@
   "extends": ["config:best-practices"],
   "minimumReleaseAge": "5 days",
   "internalChecksFilter": "strict",
+  "pip-compile": {
+    "managerFilePatterns": ["/^infra/ansible/requirements\\.txt$/"]
+  },
+  "pip_requirements": {
+    "ignorePaths": ["infra/ansible/requirements.txt"]
+  },
   "customManagers": [
     {
       "customType": "regex",
@@ -13,6 +19,14 @@
       ],
       "datasourceTemplate": "github-releases",
       "extractVersionTemplate": "^v?(?<version>\\d+\\.\\d+\\.\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/actions/.+/action\\.yaml$/"],
+      "matchStrings": [
+        "(?:default|IMAGE): (?<depName>[a-z0-9./-]+):(?<currentValue>v?[0-9.]+)(@(?<currentDigest>sha256:[a-f0-9]{64}))?\\n"
+      ],
+      "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [

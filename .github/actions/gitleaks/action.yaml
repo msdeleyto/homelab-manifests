@@ -1,0 +1,11 @@
+name: Gitleaks
+description: Scans the full repository history for secrets. Requires a checkout with fetch-depth 0.
+
+runs:
+  using: composite
+  steps:
+  - name: Scan repository history for secrets
+    shell: bash
+    run: |
+      docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.0 \
+        git /repo --redact --verbose
