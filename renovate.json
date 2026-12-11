@@ -3,6 +3,12 @@
   "extends": ["config:best-practices"],
   "minimumReleaseAge": "5 days",
   "internalChecksFilter": "strict",
+  "pip-compile": {
+    "managerFilePatterns": ["/^infra/ansible/requirements\\.txt$/"]
+  },
+  "pip_requirements": {
+    "ignorePaths": ["infra/ansible/requirements.txt"]
+  },
   "customManagers": [
     {
       "customType": "regex",

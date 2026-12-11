@@ -29,7 +29,7 @@ provider "proxmox" {
 
   ssh {
     username    = "root"
-    private_key = file("~/.ssh/pve.id_ed25519")
+    private_key = file(var.pve_ssh_key_path)
   }
 }
 

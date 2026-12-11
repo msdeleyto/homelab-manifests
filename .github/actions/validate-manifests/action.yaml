@@ -6,6 +6,24 @@ description: >
 runs:
   using: composite
   steps:
+  - name: Validate Helm charts
+    shell: bash
+    run: |
+      helm_dirs=$(find . -type f -name 'Chart.yaml' -exec dirname {} \; | sed 's|^\./||')
+
+      if [[ -z "${helm_dirs}" ]]; then
+        echo "No Chart.yaml files found."
+        exit 0
+      fi
+
+      while read dir; do
+        echo "Validating helm in directory: ${dir}"
+
+        helm lint "${dir}"
+        (cd "${dir}" && helm dependency build)
+        helm template "${dir}" -f "${dir}/values.yaml" >/dev/null
+      done <<< "${helm_dirs}"
+
   - name: Validate kustomizations
     shell: bash
     run: |
@@ -22,23 +40,5 @@ runs:
         if [[ -f "${dir}/Chart.yaml" ]]; then
           (cd "${dir}" && helm dependency build)
         fi
-        kubectl kustomize "${dir}" --enable-helm
+        kubectl kustomize "${dir}" --enable-helm >/dev/null
       done <<< "${kustomization_dirs}"
-
-  - name: Validate Helm charts
-    shell: bash
-    run: |
-      helm_dirs=$(find . -type f -name 'Chart.yaml' -exec dirname {} \; | sed 's|^\./||')
-
-      if [[ -z "${helm_dirs}" ]]; then
-        echo "No Chart.yaml files found."
-        exit 0
-      fi
-
-      while read dir; do
-        echo "Validating helm in directory: ${dir}"
-
-        helm lint "${dir}"
-        (cd "${dir}" && helm dependency build)
-        helm template "${dir}" -f "${dir}/values.yaml"
-      done <<< "${helm_dirs}"
