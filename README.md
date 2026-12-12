@@ -11,12 +11,12 @@ cd homelab-manifests
 
 # 2. Copy and configure the environment template
 cp .env.example .env
-# Edit .env with your values: ENV, DOMAIN, Bitwarden credentials, etc.
+# Edit .env with your values: CLUSTER, DOMAIN, Bitwarden credentials, etc.
 
 # 3. Bootstrap the cluster (requires existing K8s cluster and Bitwarden token)
 BITWARDEN_ACCESS_TOKEN=<your-token> ./manifests/tooling/bootstrap
 
-# 4. ArgoCD takes over and deploys all apps from apps/<env>/ via GitOps
+# 4. ArgoCD takes over and deploys all apps from clusters/<cluster>/ via GitOps
 ```
 
 ### Prerequisites
@@ -31,13 +31,11 @@ BITWARDEN_ACCESS_TOKEN=<your-token> ./manifests/tooling/bootstrap
 
 ```
 .
-├── apps/                      # ArgoCD ApplicationSet definitions (per environment)
-│   ├── prod/                  # Production environment
-│   └── test/                  # Test environment
+├── clusters/                  # Per-cluster app lists (one folder per cluster)
+│   └── hub/                   # The hub (prod) cluster
 ├── infra/                     # Infrastructure as code
 │   ├── ansible/               # Proxmox VE host configuration playbook
-│   └── terraform/             # Terraform modules and environments (Proxmox + Talos)
-│       ├── environments/      # Per-environment Terraform configs (prod, test)
+│   └── terraform/             # Terraform config for the hub cluster (Proxmox + Talos)
 │       └── modules/           # Shared modules (talos-image, talos-vm, talos-cluster)
 ├── manifests/                 # All Kubernetes/Helm manifests
 │   ├── charts/                # Local Helm charts (base-app)
@@ -52,16 +50,9 @@ BITWARDEN_ACCESS_TOKEN=<your-token> ./manifests/tooling/bootstrap
 
 ### GitOps with ArgoCD
 
-All workloads are deployed and managed by ArgoCD ApplicationSets. Apps are organized into environments under `apps/<env>/`, where each YAML file defines an ApplicationSet (or Application for CRDs) that references manifests under `manifests/`.
+All workloads are deployed and managed by ArgoCD ApplicationSets. A single ApplicationSet (`manifests/devops-tools/argocd/applicationset.yaml`) generates one Application per (cluster, app) from the lists in `clusters/<cluster>/*.yaml`, each pointing at manifests under `manifests/`. See `clusters/README.md`.
 
-| Environment | Description |
-|---|---|
-| `prod` | Full platform: network, storage, devops, secrets, security |
-| `test` | Same platform components for testing |
-
-Each environment may also include workload-specific apps (media, P2P, data services, etc.) that depend on the platform layer.
-
-Each ApplicationSet uses `CreateNamespace=true` and `ServerSideApply=true` for self-healing and namespace management. Sync-waves order bootstrap dependencies (CRDs → storage → everything else).
+Generated Applications use `CreateNamespace=true` and `ServerSideApply=true` with automated prune/self-heal. There are no sync-waves: a sync retry policy (exponential backoff) lets apps that depend on CRDs, storage or secrets converge once those are up.
 
 ### Bootstrap Flow
 
@@ -86,7 +77,7 @@ All manifests use `envsubst` for variable substitution. Variables are defined in
 
 | Variable | Description |
 |---|---|
-| `ENV` | Environment: `prod` or `test` |
+| `CLUSTER` | Cluster name: `hub` |
 | `DOMAIN` | Domain for ingress and services |
 | `BITWARDEN_ORG_ID` | Bitwarden organization ID |
 | `BITWARDEN_PROJECT_ID` | Bitwarden project ID |

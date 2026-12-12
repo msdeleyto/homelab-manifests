@@ -58,6 +58,6 @@ runs:
         fi
       }
 
-      check manifests '^(manifests|apps)/'
+      check manifests '^(manifests|clusters)/'
       check terraform '^infra/terraform/'
       check ansible   '^infra/ansible/'

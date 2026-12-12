@@ -1,7 +1,6 @@
 **/charts
-.env.test
-.env.prod
-.env
+.env*
+!.env.example
 
 # Terraform
 infra/**/*.tfvars

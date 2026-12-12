@@ -45,7 +45,7 @@ echo "    Everything ready!"
 
 # Validate required variables
 required_vars=(
-  ENV
+  CLUSTER
   DOMAIN
   BITWARDEN_ORG_ID
   BITWARDEN_PROJECT_ID
@@ -86,10 +86,6 @@ kubectl label namespace network \
 
 ha_vip="192.168.10.20"
 
-if [[ "${ENV}" == "test" ]]; then
-  ha_vip="192.168.10.30"
-fi
-
 cilium_version="$(yq -r '.helmCharts[] | select(.name == "cilium") | .version' "${manifests_path}/network/cilium/base/kustomization.yaml")"
 helm upgrade --install cilium oci://quay.io/cilium/charts/cilium --force-conflicts \
   --version "${cilium_version}" \
@@ -116,7 +112,7 @@ kubectl wait --namespace network \
   --timeout=300s
 
 echo "    Applying Cilium configuration..."
-kubectl kustomize --enable-helm "${manifests_path}/network/cilium/overlays/${ENV}" | \
+kubectl kustomize --enable-helm "${manifests_path}/network/cilium/overlays/${CLUSTER}" | \
   envsubst '${DOMAIN}' | \
   kubectl apply --server-side --force-conflicts -f - > /dev/null
 echo "    Cilium ready!"
@@ -164,14 +160,18 @@ echo "    Waiting for bitwarden-sdk-server to be ready..."
 kubectl --namespace external-secrets wait --for condition=available deploy/bitwarden-sdk-server --timeout=120s > /dev/null
 echo "    ESO ready!"
 
-# Step 5: Install ArgoCD
-echo ""
-echo "[5/5] Installing ArgoCD..."
-kubectl create namespace devops-tools --dry-run=client -o yaml | kubectl apply -f -
-kubectl kustomize --enable-helm "${manifests_path}/devops-tools/argocd/overlays/${ENV}" | \
-  envsubst '${DOMAIN}' | \
-  kubectl apply --server-side --force-conflicts -f - > /dev/null
-echo "    ArgoCD ready!"
+if [[ "${CLUSTER}" == "hub" ]]; then
+  # Step 5: Install ArgoCD
+  echo ""
+  echo "[5/5] Installing ArgoCD..."
+  kubectl create namespace devops-tools --dry-run=client -o yaml | kubectl apply -f -
+  kubectl kustomize --enable-helm "${manifests_path}/devops-tools/argocd" | \
+    envsubst '${DOMAIN}' | \
+    kubectl apply --server-side --force-conflicts -f - > /dev/null
+  echo "    ArgoCD ready!"
+else
+  echo "[5/5] Skipping ArgoCD installation for non-hub cluster."
+fi
 
 echo ""
 echo "[+] Bootstrap complete!"
