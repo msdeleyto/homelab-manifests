@@ -52,12 +52,6 @@ BITWARDEN_ACCESS_TOKEN=<your-token> ./manifests/tooling/bootstrap
 
 All workloads are deployed and managed by ArgoCD ApplicationSets. A single ApplicationSet (`manifests/devops-tools/argocd/applicationset.yaml`) generates one Application per (cluster, app) from the lists in `clusters/<cluster>/*.yaml`, each pointing at manifests under `manifests/`. See `clusters/README.md`.
 
-| Environment | Description |
-|---|---|
-| `prod` | Full platform: network, storage, devops, secrets, security |
-
-Each environment may also include workload-specific apps (media, P2P, data services, etc.) that depend on the platform layer.
-
 Generated Applications use `CreateNamespace=true` and `ServerSideApply=true` with automated prune/self-heal. There are no sync-waves: a sync retry policy (exponential backoff) lets apps that depend on CRDs, storage or secrets converge once those are up.
 
 ### Bootstrap Flow
