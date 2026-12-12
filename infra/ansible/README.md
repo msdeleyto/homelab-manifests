@@ -16,8 +16,8 @@
 
 ```bash
 # If using password authentication for the initial run
-ansible-playbook -i inventory.[prod|test].ini pve-config.yaml --ask-pass
+ansible-playbook -i inventory.ini pve-config.yaml --ask-pass
 
 # Once SSH keys are in place
-ansible-playbook -i inventory.[prod|test].ini pve-config.yaml
+ansible-playbook -i inventory.ini pve-config.yaml
 ```

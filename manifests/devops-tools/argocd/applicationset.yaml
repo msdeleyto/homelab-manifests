@@ -1,0 +1,86 @@
+# The single ApplicationSet that deploys every app to every cluster this ArgoCD manages.
+#
+#   clusters generator  one entry per registered cluster carrying a `cluster` label
+#   x git files         clusters/<cluster>/*.yaml, each file a list of apps for that cluster
+#
+# One Application is generated per (cluster, app), named <cluster>-<app>.
+# See clusters/README.md for the app fields and how to add a cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: apps
+  namespace: devops-tools
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  syncPolicy:
+    # Deleting the ApplicationSet must never cascade into the workloads.
+    preserveResourcesOnDeletion: true
+  generators:
+    - matrix:
+        generators:
+          - clusters:
+              selector:
+                matchExpressions:
+                  - key: cluster
+                    operator: Exists
+          - git:
+              repoURL: https://github.com/msdeleyto/homelab-manifests.git
+              revision: main
+              files:
+                - path: 'clusters/{{ .metadata.labels.cluster }}/*.yaml'
+  template:
+    metadata:
+      name: '{{ .metadata.labels.cluster }}-{{ .app }}'
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/msdeleyto/homelab-manifests.git
+        targetRevision: main
+      destination:
+        server: '{{ .server }}'
+  # Everything that depends on the app's group lives here, so namespace policy stays in this file.
+  #   source:        defaults to manifests/<group>/<app>
+  #   namespace:     defaults to <group>
+  #   clusterScoped: no namespace is created or targeted (crds)
+  #   pod security:  baseline unless the group is listed below
+  templatePatch: |
+    {{- $psa := dict "network" "privileged" "storage" "privileged" "gpu" "privileged" "monitoring" "privileged" "p2p" "privileged" }}
+    {{- $level := get $psa .group | default "baseline" }}
+    {{- $ns := index . "namespace" | default .group }}
+    {{- $scoped := index . "clusterScoped" | default false }}
+    spec:
+      source:
+        path: {{ index . "source" | default (printf "manifests/%s/%s" .group .app) | quote }}
+      {{- if not $scoped }}
+      destination:
+        namespace: {{ $ns | quote }}
+      {{- end }}
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        retry:
+          limit: 10
+          backoff:
+            duration: 30s
+            factor: 2
+            maxDuration: 5m
+        syncOptions:
+          {{- if not $scoped }}
+          - CreateNamespace=true
+          {{- end }}
+          - ServerSideApply=true
+        {{- if not $scoped }}
+        managedNamespaceMetadata:
+          labels:
+            pod-security.kubernetes.io/enforce: {{ $level }}
+            pod-security.kubernetes.io/enforce-version: latest
+            {{- if eq $level "privileged" }}
+            pod-security.kubernetes.io/warn: privileged
+            pod-security.kubernetes.io/audit: privileged
+            {{- else }}
+            pod-security.kubernetes.io/audit: restricted
+            {{- end }}
+            pod-security.kubernetes.io/audit-version: latest
+        {{- end }}

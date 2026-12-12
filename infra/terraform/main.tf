@@ -5,7 +5,7 @@ data "talos_image_factory_urls" "this" {
 }
 
 module "talos_image" {
-  source = "../../modules/talos-image"
+  source = "./modules/talos-image"
 
   pve_node          = var.pve_node
   pve_iso_datastore = var.pve_iso_datastore
@@ -15,7 +15,7 @@ module "talos_image" {
 }
 
 module "talos_vm" {
-  source = "../../modules/talos-vm"
+  source = "./modules/talos-vm"
 
   pve_node         = var.pve_node
   pve_storage_pool = var.pve_storage_pool
@@ -27,7 +27,7 @@ module "talos_vm" {
 }
 
 module "talos_cluster" {
-  source = "../../modules/talos-cluster"
+  source = "./modules/talos-cluster"
 
   cluster_name       = var.cluster_name
   cluster_vip        = var.cluster_vip
