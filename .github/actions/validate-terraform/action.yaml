@@ -7,7 +7,7 @@ runs:
   - name: Format check
     shell: bash
     env:
-      IMAGE: hashicorp/terraform:1.14@sha256:1d10ec4073f4ddbdf34a28540a3b9250852ab500cb1c53f68c8bd17d82f474d8
+      IMAGE: hashicorp/terraform:1.17@sha256:6d6999dfef9c3b8c2e2b34bd13cd8c5f856b17565933d505c62add4893891a0f
     run: |
       docker run --rm -v "$PWD/infra/terraform:/tf" -w /tf "$IMAGE" \
         fmt -check -recursive -diff
@@ -15,7 +15,7 @@ runs:
   - name: Validate Terraform
     shell: bash
     env:
-      IMAGE: hashicorp/terraform:1.14@sha256:1d10ec4073f4ddbdf34a28540a3b9250852ab500cb1c53f68c8bd17d82f474d8
+      IMAGE: hashicorp/terraform:1.17@sha256:6d6999dfef9c3b8c2e2b34bd13cd8c5f856b17565933d505c62add4893891a0f
     run: |
       docker run --rm -v "$PWD/infra/terraform:/tf" -w "/tf/" \
         --entrypoint sh "$IMAGE" \
