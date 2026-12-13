@@ -94,6 +94,15 @@ locals {
       kind       = "HostnameConfig"
       auto       = "off"
       hostname   = node.hostname
+    }),
+
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeNodeConfig"
+      labels     = {
+        "topology.kubernetes.io/region" = node.region
+        "topology.kubernetes.io/zone"   = node.zone
+      }
     })
   ]) }
 }
