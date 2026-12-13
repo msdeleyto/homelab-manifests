@@ -35,6 +35,8 @@ variable "nodes" {
     ip           = string
     hostname     = string
     controlplane = bool
+    region       = string
+    zone         = string
     gpu_mapping  = optional(string)
   }))
 
