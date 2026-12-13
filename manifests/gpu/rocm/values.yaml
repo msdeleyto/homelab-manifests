@@ -1,5 +1,6 @@
 kmm:
   enabled: false
+  watch: false
 
 deviceConfig:
   spec:
