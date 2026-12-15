@@ -117,3 +117,207 @@ alerting:
           isPaused: false
       notification_settings:
         receiver: admin
+    # Cluster health: catches a node, disk, certificate or pod problem before an app goes down.
+    - orgId: 1
+      name: cluster
+      folder: infra
+      interval: 1m
+      rules:
+        - uid: nodeNotReady
+          title: NodeNotReady
+          condition: C
+          for: 5m
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: prometheus
+              model:
+                expr: 'kube_node_status_condition{condition="Ready",status="true"}'
+                instant: true
+                range: false
+                refId: A
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                type: threshold
+                expression: A
+                refId: C
+                conditions:
+                  - evaluator:
+                      type: lt
+                      params:
+                        - 1
+          noDataState: OK
+          execErrState: Error
+          annotations:
+            summary: |-
+              {{ `Node {{ index $labels "node" }} is not Ready` }}
+          labels: {}
+          isPaused: false
+        - uid: nodeMemoryLow
+          title: NodeMemoryLow
+          condition: C
+          for: 15m
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: prometheus
+              model:
+                expr: 'node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes'
+                instant: true
+                range: false
+                refId: A
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                type: threshold
+                expression: A
+                refId: C
+                conditions:
+                  - evaluator:
+                      type: lt
+                      params:
+                        - 0.1
+          noDataState: OK
+          execErrState: Error
+          annotations:
+            summary: |-
+              {{ `Node {{ index $labels "node" }} has less than 10% memory available` }}
+          labels: {}
+          isPaused: false
+        - uid: nodeFilesystemLow
+          title: NodeFilesystemLow
+          condition: C
+          for: 15m
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: prometheus
+              model:
+                expr: 'node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|rootfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|rootfs"}'
+                instant: true
+                range: false
+                refId: A
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                type: threshold
+                expression: A
+                refId: C
+                conditions:
+                  - evaluator:
+                      type: lt
+                      params:
+                        - 0.1
+          noDataState: OK
+          execErrState: Error
+          annotations:
+            summary: |-
+              {{ `Node {{ index $labels "node" }} filesystem {{ index $labels "mountpoint" }} has less than 10% free` }}
+          labels: {}
+          isPaused: false
+        - uid: pvcAlmostFull
+          title: PersistentVolumeAlmostFull
+          condition: C
+          for: 15m
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: prometheus
+              model:
+                expr: 'max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes)'
+                instant: true
+                range: false
+                refId: A
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                type: threshold
+                expression: A
+                refId: C
+                conditions:
+                  - evaluator:
+                      type: gt
+                      params:
+                        - 0.85
+          noDataState: OK
+          execErrState: Error
+          annotations:
+            summary: |-
+              {{ `PVC {{ index $labels "namespace" }}/{{ index $labels "persistentvolumeclaim" }} is more than 85% full` }}
+          labels: {}
+          isPaused: false
+        - uid: certExpiringSoon
+          title: CertificateExpiringSoon
+          condition: C
+          for: 1h
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: prometheus
+              model:
+                expr: '(certmanager_certificate_expiration_timestamp_seconds - time()) / 86400'
+                instant: true
+                range: false
+                refId: A
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                type: threshold
+                expression: A
+                refId: C
+                conditions:
+                  - evaluator:
+                      type: lt
+                      params:
+                        - 14
+          noDataState: OK
+          execErrState: Error
+          annotations:
+            summary: |-
+              {{ `Certificate {{ index $labels "namespace" }}/{{ index $labels "name" }} expires in less than 14 days (cert-manager renewal is failing)` }}
+          labels: {}
+          isPaused: false
+        - uid: podCrashLooping
+          title: PodCrashLooping
+          condition: C
+          for: 10m
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: prometheus
+              model:
+                expr: 'max by (namespace, pod) (increase(kube_pod_container_status_restarts_total[1h]))'
+                instant: true
+                range: false
+                refId: A
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                type: threshold
+                expression: A
+                refId: C
+                conditions:
+                  - evaluator:
+                      type: gt
+                      params:
+                        - 5
+          noDataState: OK
+          execErrState: Error
+          annotations:
+            summary: |-
+              {{ `Pod {{ index $labels "namespace" }}/{{ index $labels "pod" }} restarted more than 5 times in the last hour` }}
+          labels: {}
+          isPaused: false
