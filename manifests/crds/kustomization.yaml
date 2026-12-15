@@ -10,6 +10,6 @@ resources:
 # cert-manager chart v1.21.3 (crds.enabled: false)
 - https://github.com/cert-manager/cert-manager/releases/download/v1.21.3/cert-manager.crds.yaml
 # gateway-helm 1.10.0 (CRDs live in a `crds/` subchart, never rendered by kustomize)
-- https://github.com/envoyproxy/gateway/releases/download/v1.10.0/envoy-gateway-crds.yaml
+- https://github.com/envoyproxy/gateway/releases/download/1.10.1/envoy-gateway-crds.yaml
 # piraeus chart 2.12.1
 - https://github.com/piraeusdatastore/piraeus-operator/config/crd?ref=v2.12.1
