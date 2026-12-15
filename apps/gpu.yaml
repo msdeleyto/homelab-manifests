@@ -1,0 +1,4 @@
+# Apps deployed to this cluster. Fields: app, group (+ optional namespace, source, clusterScoped); see apps/README.md.
+- app: rocm
+  group: gpu
+  namespace: kube-amd-gpu

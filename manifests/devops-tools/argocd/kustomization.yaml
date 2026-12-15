@@ -12,7 +12,6 @@ helmCharts:
 
 resources:
 - applicationset.yaml
-- cluster-secret.yaml
 - external-secret.yaml
 - httproute.yaml
 - security-policy.yaml

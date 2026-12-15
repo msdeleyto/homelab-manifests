@@ -1,0 +1,7 @@
+# Apps deployed to this cluster. Fields: app, group (+ optional namespace, source, clusterScoped); see apps/README.md.
+- app: jackett
+  group: p2p
+# - app: qbittorrent
+#   group: p2p
+- app: shelfmark
+  group: p2p

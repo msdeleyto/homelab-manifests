@@ -1,3 +1,0 @@
-# Apps deployed to this cluster. Fields: app, group (+ optional namespace, source, clusterScoped); see clusters/README.md.
-- app: cnpg
-  group: data

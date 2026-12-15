@@ -1,15 +1,18 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-namespace: network
-
 helmCharts:
 - name: cilium
   repo: oci://quay.io/cilium/charts
   version: 1.20.5
   releaseName: cilium
+  namespace: network
   valuesFile: values.yaml
 
 resources:
 - announcement-policy.yaml
 - httproute.yaml
+- gateway-lb-pool.yaml
+
+patches:
+- path: k8s-service-host-patch.yaml

@@ -1,10 +1,5 @@
-# The single ApplicationSet that deploys every app to every cluster this ArgoCD manages.
-#
-#   clusters generator  one entry per registered cluster carrying a `cluster` label
-#   x git files         clusters/<cluster>/*.yaml, each file a list of apps for that cluster
-#
-# One Application is generated per (cluster, app), named <cluster>-<app>.
-# See clusters/README.md for the app fields and how to add a cluster.
+# The single ApplicationSet that deploys every app: one Application per entry in apps/*.yaml,
+# named after the app. See apps/README.md for the entry fields.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -17,28 +12,21 @@ spec:
     # Deleting the ApplicationSet must never cascade into the workloads.
     preserveResourcesOnDeletion: true
   generators:
-    - matrix:
-        generators:
-          - clusters:
-              selector:
-                matchExpressions:
-                  - key: cluster
-                    operator: Exists
-          - git:
-              repoURL: https://github.com/msdeleyto/homelab-manifests.git
-              revision: main
-              files:
-                - path: 'clusters/{{ .metadata.labels.cluster }}/*.yaml'
+    - git:
+        repoURL: https://github.com/msdeleyto/homelab-manifests.git
+        revision: main
+        files:
+          - path: 'apps/*.yaml'
   template:
     metadata:
-      name: '{{ .metadata.labels.cluster }}-{{ .app }}'
+      name: '{{ .app }}'
     spec:
       project: default
       source:
         repoURL: https://github.com/msdeleyto/homelab-manifests.git
         targetRevision: main
       destination:
-        server: '{{ .server }}'
+        server: https://kubernetes.default.svc
   # Everything that depends on the app's group lives here, so namespace policy stays in this file.
   #   source:        defaults to manifests/<group>/<app>
   #   namespace:     defaults to <group>

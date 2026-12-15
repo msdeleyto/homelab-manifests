@@ -1,0 +1,5 @@
+# Apps deployed to this cluster. Fields: app, group (+ optional namespace, source, clusterScoped); see apps/README.md.
+- app: crds
+  group: crds
+  source: manifests/crds
+  clusterScoped: true
