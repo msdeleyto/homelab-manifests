@@ -99,7 +99,7 @@ locals {
     yamlencode({
       apiVersion = "v1alpha1"
       kind       = "KubeNodeConfig"
-      labels     = {
+      labels = {
         "topology.kubernetes.io/region" = node.region
         "topology.kubernetes.io/zone"   = node.zone
       }
