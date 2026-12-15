@@ -1,0 +1,56 @@
+# Isolation for the apps that talk to the internet (media, p2p): if one is compromised it must not
+# reach the home LAN (router, NAS admin, Proxmox, Talos API, Kubernetes API) or other namespaces.
+#   ingress: only the cluster gateway's Envoy pods and the other media/p2p pods
+#            (kubelet probes come from the host and are always allowed by Cilium)
+#   egress:  cluster DNS, the other media/p2p pods, and the public internet; private and
+#            link-local ranges, node IPs and the API server are denied
+# NFS volumes are mounted by the kubelet on the node, not from the pod, so they are unaffected.
+# Call other services through <svc>.<ns>.svc.cluster.local, never the gateway's LAN IP (denied here).
+# To see what this blocks: hubble observe --verdict DROPPED --namespace media (or p2p).
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: untrusted-apps-isolation
+spec:
+  endpointSelector:
+    matchExpressions:
+    - key: k8s:io.kubernetes.pod.namespace
+      operator: In
+      values:
+      - media
+      - p2p
+  ingress:
+  - fromEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: network
+        gateway.envoyproxy.io/owning-gateway-name: cluster-gateway
+    - matchExpressions:
+      - key: k8s:io.kubernetes.pod.namespace
+        operator: In
+        values:
+        - media
+        - p2p
+  egress:
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: kube-system
+        k8s-app: kube-dns
+    toPorts:
+    - ports:
+      - port: "53"
+        protocol: ANY
+  - toEndpoints:
+    - matchExpressions:
+      - key: k8s:io.kubernetes.pod.namespace
+        operator: In
+        values:
+        - media
+        - p2p
+  - toCIDRSet:
+    - cidr: 0.0.0.0/0
+      except:
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+      - 100.64.0.0/10
+      - 169.254.0.0/16

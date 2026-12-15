@@ -5,6 +5,7 @@ namespace: storage
 
 resources:
   - talos-satellite-config.yaml
+  - webhook-issuer.yaml
 
 helmCharts:
   - name: piraeus
@@ -12,6 +13,13 @@ helmCharts:
     version: 2.12.1
     releaseName: piraeus-operator
     valuesInline:
+      # Webhook cert from cert-manager (see webhook-issuer.yaml); a new secret name so
+      # ArgoCD prunes the old chart-generated Secret instead of fighting over it.
+      tls:
+        certificateSecret: piraeus-operator-webhook-tls
+        certManagerIssuerRef:
+          name: piraeus-webhook-selfsigned
+          kind: Issuer
       operator:
         resources:
           requests:

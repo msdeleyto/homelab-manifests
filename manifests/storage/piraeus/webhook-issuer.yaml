@@ -1,0 +1,10 @@
+# Self-signed issuer for the piraeus-operator admission webhook certificate.
+# The chart's built-in generator (tls.autogenerate) makes a new cert on every
+# render under ArgoCD, so the webhook caBundle and the served cert drift apart
+# and every server-side diff touching piraeus resources fails with x509 errors.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: piraeus-webhook-selfsigned
+spec:
+  selfSigned: {}

@@ -13,6 +13,7 @@ resources:
 - announcement-policy.yaml
 - httproute.yaml
 - gateway-lb-pool.yaml
+- untrusted-apps-policy.yaml
 
 patches:
 - path: k8s-service-host-patch.yaml

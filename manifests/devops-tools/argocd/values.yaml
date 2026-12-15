@@ -129,7 +129,9 @@ repoServer:
         apt-get update && \
           apt-get install -y binutils curl xz-utils
 
-        curl http://ftp.de.debian.org/debian/pool/main/g/gettext/gettext-base_0.23.1-2_amd64.deb -o gettext.deb
+        # HTTPS plus a pinned checksum (from Debian's Packages index): this binary renders every app.
+        curl -fsSL https://deb.debian.org/debian/pool/main/g/gettext/gettext-base_0.23.1-2_amd64.deb -o gettext.deb
+        echo "1a3dfadd661520ff01d379fd89cd0d49972a5a775d490609f1712134ee3d62ca  gettext.deb" | sha256sum -c -
 
         ar x gettext.deb
         tar -xf data.tar.* ./usr/bin/envsubst
