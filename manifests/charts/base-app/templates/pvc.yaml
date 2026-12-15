@@ -5,6 +5,9 @@ metadata:
   name: {{ .Values.storage.name }}
   labels:
     {{- include "base-app.labels" . | nindent 4 }}
+  annotations:
+    # App data: ArgoCD never prunes or cascade-deletes this PVC; remove it by hand.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
 spec:
   storageClassName: {{ .Values.storage.className }}
   accessModes:

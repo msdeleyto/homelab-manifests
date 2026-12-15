@@ -2,6 +2,9 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: yubal-config-0
+  annotations:
+    # App data: ArgoCD never prunes or cascade-deletes this PVC; remove it by hand.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
 spec:
   storageClassName: piraeus
   accessModes:
@@ -15,6 +18,9 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: yubal-config-1
+  annotations:
+    # App data: ArgoCD never prunes or cascade-deletes this PVC; remove it by hand.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
 spec:
   storageClassName: piraeus
   accessModes:
