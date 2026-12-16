@@ -1,12 +1,12 @@
-# Isolation for the apps that talk to the internet (media, p2p): if one is compromised it must not
+# Isolation for the apps that talk to the internet (media): if one is compromised it must not
 # reach the home LAN (router, NAS admin, Proxmox, Talos API, Kubernetes API) or other namespaces.
-#   ingress: only the cluster gateway's Envoy pods and the other media/p2p pods
+#   ingress: only the cluster gateway's Envoy pods and the other media pods
 #            (kubelet probes come from the host and are always allowed by Cilium)
-#   egress:  cluster DNS, the other media/p2p pods, and the public internet; private and
+#   egress:  cluster DNS, the other media pods, and the public internet; private and
 #            link-local ranges, node IPs and the API server are denied
 # NFS volumes are mounted by the kubelet on the node, not from the pod, so they are unaffected.
 # Call other services through <svc>.<ns>.svc.cluster.local, never the gateway's LAN IP (denied here).
-# To see what this blocks: hubble observe --verdict DROPPED --namespace media (or p2p).
+# To see what this blocks: hubble observe --verdict DROPPED --namespace media.
 apiVersion: cilium.io/v2
 kind: CiliumClusterwideNetworkPolicy
 metadata:
@@ -18,7 +18,6 @@ spec:
       operator: In
       values:
       - media
-      - p2p
   ingress:
   - fromEndpoints:
     - matchLabels:
@@ -29,7 +28,6 @@ spec:
         operator: In
         values:
         - media
-        - p2p
   egress:
   - toEndpoints:
     - matchLabels:
@@ -45,7 +43,6 @@ spec:
         operator: In
         values:
         - media
-        - p2p
   - toCIDRSet:
     - cidr: 0.0.0.0/0
       except:

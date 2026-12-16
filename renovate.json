@@ -42,7 +42,6 @@
         "manifests/storage/**",
         "manifests/gpu/**",
         "manifests/monitoring/**",
-        "manifests/p2p/**",
         "manifests/devops-tools/argocd/**"
       ],
       "automerge": false
