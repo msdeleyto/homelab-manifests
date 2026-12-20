@@ -66,16 +66,16 @@ resources:
 
 storage:
   create: true
-  name: jellyfin
+  name: jellyfin-config
   className: piraeus
   accessModes:
   - ReadWriteOnce
-  size: 10Gi
+  size: 6Gi
 
 volumes:
 - name: config
   persistentVolumeClaim:
-    claimName: jellyfin
+    claimName: jellyfin-config
 - name: data
   nfs:
     server: nas.homelab

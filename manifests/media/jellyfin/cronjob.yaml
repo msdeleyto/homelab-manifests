@@ -32,7 +32,7 @@ spec:
           volumes:
           - name: config
             persistentVolumeClaim:
-              claimName: jellyfin
+              claimName: jellyfin-config
           - name: backup
             nfs:
               server: nas.homelab
