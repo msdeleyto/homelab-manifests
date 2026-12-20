@@ -28,3 +28,17 @@ extraScrapeConfigs: |
     - source_labels: [__meta_kubernetes_pod_container_port_number]
       regex: 3376
       action: keep
+  - job_name: 'velero'
+    metrics_path: /metrics
+    kubernetes_sd_configs:
+    - role: pod
+      namespaces:
+        names:
+        - backup
+    relabel_configs:
+    - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+      regex: velero
+      action: keep
+    - source_labels: [__meta_kubernetes_pod_container_port_number]
+      regex: 8085
+      action: keep

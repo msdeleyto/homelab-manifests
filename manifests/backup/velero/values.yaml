@@ -1,0 +1,63 @@
+# Backups of all API objects (cluster-wide) plus CSI snapshots of Piraeus PVCs, moved to RustFS on the NAS.
+# NFS volumes are inline pod volumes, not PVCs, so Velero never copies their data.
+initContainers:
+- name: velero-plugin-for-aws
+  image: velero/velero-plugin-for-aws:v1.15.0
+  volumeMounts:
+  - mountPath: /target
+    name: plugins
+
+configuration:
+  features: EnableCSI
+  backupStorageLocation:
+  - name: default
+    provider: aws
+    bucket: velero
+    default: true
+    config:
+      region: eu-west-1
+      s3ForcePathStyle: "true"
+      s3Url: http://nas.homelab:9000
+  volumeSnapshotLocation: []
+
+credentials:
+  useSecret: true
+  existingSecret: velero-credentials
+
+# CSI snapshots + data movement: the node agent uploads snapshot data to the bucket.
+deployNodeAgent: true
+snapshotsEnabled: false
+upgradeCRDs: false
+cleanUpCRDs: false
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
+
+nodeAgent:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+
+metrics:
+  enabled: true
+
+schedules:
+  daily:
+    schedule: "0 3 * * *"
+    template:
+      ttl: 720h
+      includedNamespaces:
+      - "*"
+      includeClusterResources: true
+      excludedResources:
+      - events
+      - events.events.k8s.io
+      snapshotVolumes: true
+      snapshotMoveData: true

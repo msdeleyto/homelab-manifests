@@ -421,3 +421,69 @@ alerting:
               {{ `Pod {{ index $labels "namespace" }}/{{ index $labels "pod" }} has been Pending for more than 10 minutes` }}
           labels: {}
           isPaused: false
+        - uid: veleroBackupStale
+          title: VeleroBackupStale
+          condition: C
+          for: 15m
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: prometheus
+              model:
+                expr: 'time() - velero_backup_last_successful_timestamp{schedule="daily"} > 2 * 86400'
+                instant: true
+                range: false
+                refId: A
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                type: threshold
+                expression: A
+                refId: C
+                conditions:
+                  - evaluator:
+                      type: gt
+                      params:
+                        - 0
+          noDataState: OK
+          execErrState: Error
+          annotations:
+            summary: |-
+              {{ `Velero schedule {{ index $labels "schedule" }} has no successful backup in the last 2 days` }}
+          labels: {}
+          isPaused: false
+        - uid: veleroBackupFailed
+          title: VeleroBackupFailed
+          condition: C
+          for: 15m
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: prometheus
+              model:
+                expr: 'velero_backup_last_status{schedule!=""} != 1'
+                instant: true
+                range: false
+                refId: A
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                type: threshold
+                expression: A
+                refId: C
+                conditions:
+                  - evaluator:
+                      type: gt
+                      params:
+                        - 0
+          noDataState: OK
+          execErrState: Error
+          annotations:
+            summary: |-
+              {{ `Last Velero backup of schedule {{ index $labels "schedule" }} did not succeed` }}
+          labels: {}
+          isPaused: false

@@ -33,7 +33,7 @@ spec:
   #   clusterScoped: no namespace is created or targeted (crds)
   #   pod security:  baseline unless the group is listed below
   templatePatch: |
-    {{- $psa := dict "network" "privileged" "storage" "privileged" "gpu" "privileged" "monitoring" "privileged" }}
+    {{- $psa := dict "network" "privileged" "storage" "privileged" "gpu" "privileged" "monitoring" "privileged" "backup" "privileged" }}
     {{- $level := get $psa .group | default "baseline" }}
     {{- $ns := index . "namespace" | default .group }}
     {{- $scoped := index . "clusterScoped" | default false }}

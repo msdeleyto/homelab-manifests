@@ -4,3 +4,5 @@
   namespace: local-path-storage
 - app: piraeus
   group: storage
+- app: snapshot-controller
+  group: storage

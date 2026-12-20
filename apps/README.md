@@ -12,7 +12,7 @@
 | `namespace` | no | Destination namespace; default `<group>` |
 | `clusterScoped` | no | No namespace is targeted or created (used by `crds`) |
 
-Pod-security enforce level is `baseline`, except `network`, `storage`, `gpu` and `monitoring`, which are `privileged` (map in `templatePatch`). Every namespace audits `restricted` unless privileged.
+Pod-security enforce level is `baseline`, except `network`, `storage`, `gpu`, `monitoring` and `backup`, which are `privileged` (map in `templatePatch`). Every namespace audits `restricted` unless privileged.
 
 ## Adding an app
 
