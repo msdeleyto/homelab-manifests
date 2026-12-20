@@ -11,6 +11,12 @@ spec:
   syncPolicy:
     # Deleting the ApplicationSet must never cascade into the workloads.
     preserveResourcesOnDeletion: true
+  # Lets you toggle auto-sync/selfHeal from the UI (e.g. to pause one app for a restore or data
+  # migration) without the controller putting it back. New apps still get `automated` from the
+  # template; later changes to it in the template do not reach existing apps. Re-enable it after.
+  ignoreApplicationDifferences:
+    - jsonPointers:
+        - /spec/syncPolicy/automated
   generators:
     - git:
         repoURL: https://github.com/msdeleyto/homelab-manifests.git

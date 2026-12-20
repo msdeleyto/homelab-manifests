@@ -26,3 +26,7 @@ Add an entry to `apps/<group>.yaml`:
 ## Ordering
 
 There are no sync-waves (the ApplicationSet controller does not honor them). Apps retry with backoff (10 attempts, up to 5 min apart), so those that need CRDs, storage or secrets converge once these exist.
+
+## Pausing auto-sync
+
+New apps get `automated` (`prune` + `selfHeal`) from the template, but the ApplicationSet ignores `/spec/syncPolicy/automated` on existing ones. You can turn auto-sync off for one app in the ArgoCD UI (for a restore or data migration) and it stays off until you turn it back on. Later changes to `automated` in the template do not reach existing apps.

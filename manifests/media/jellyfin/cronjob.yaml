@@ -36,7 +36,7 @@ spec:
           - name: backup
             nfs:
               server: nas.homelab
-              path: /volume1/prod/backup/jellyfin
+              path: /volume1/data/backup/jellyfin
           affinity:
             podAffinity:
               requiredDuringSchedulingIgnoredDuringExecution:
