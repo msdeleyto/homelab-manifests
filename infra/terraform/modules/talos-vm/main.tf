@@ -11,7 +11,8 @@ terraform {
 # Provision one VM per node using for_each. Each VM gets:
 #   scsi0 — OS disk (Talos system + ephemeral), blank: the nocloud ISO installs
 #           onto it via UnattendedInstallConfig
-#   scsi1 — Data disk dedicated to LINSTOR/DRBD
+#   scsi1 — Data disk dedicated to LINSTOR/DRBD, only when data_disk_gb > 0
+#           (the control plane has no LINSTOR satellite, so it gets none)
 #
 # Boot order is disk-first so the installed system boots normally; the ISO is
 # only used when scsi0 has no bootable OS yet.
@@ -67,15 +68,19 @@ resource "proxmox_virtual_environment_vm" "talos" {
     file_format  = "raw"
   }
 
-  # Data disk — dedicated to LINSTOR/DRBD (blank, unformatted)
-  disk {
-    datastore_id = var.pve_storage_pool
-    interface    = "scsi1"
-    size         = each.value.data_disk_gb
-    discard      = "on"
-    iothread     = true
-    ssd          = true
-    file_format  = "raw"
+  # Data disk — dedicated to LINSTOR/DRBD (blank, unformatted). Nodes with
+  # data_disk_gb = 0 (the control plane) get no second disk.
+  dynamic "disk" {
+    for_each = each.value.data_disk_gb > 0 ? [each.value.data_disk_gb] : []
+    content {
+      datastore_id = var.pve_storage_pool
+      interface    = "scsi1"
+      size         = disk.value
+      discard      = "on"
+      iothread     = true
+      ssd          = true
+      file_format  = "raw"
+    }
   }
 
   # Talos nocloud ISO — install media only, never a writable disk.

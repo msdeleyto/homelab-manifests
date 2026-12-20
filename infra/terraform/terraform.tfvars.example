@@ -24,9 +24,10 @@ cluster_vip  = "192.168.10.20"
 gateway      = "192.168.10.1"
 
 # 1 control-plane and 2 worker nodes (talos03 has AMD GPU passthrough).
+# data_disk_gb is the LINSTOR/DRBD disk (/dev/sdb); the control plane has no LINSTOR, so 0 = no second disk.
 # On an existing cluster, hostname must match the name in `kubectl get nodes`.
 # nodes = {
-#   "talos01" = { vmid = 101, ip = "192.168.10.21/24", hostname = "node-a", controlplane = true, cpu_cores = 4, memory_mb = 6144, os_disk_gb = 48, data_disk_gb = 72, mac_address = "AC:24:11:AA:BB:01", region = "region-1", zone = "zone-1" }
+#   "talos01" = { vmid = 101, ip = "192.168.10.21/24", hostname = "node-a", controlplane = true, cpu_cores = 4, memory_mb = 6144, os_disk_gb = 48, data_disk_gb = 0, mac_address = "AC:24:11:AA:BB:01", region = "region-1", zone = "zone-1" }
 #   "talos02" = { vmid = 102, ip = "192.168.10.22/24", hostname = "node-b", controlplane = false, cpu_cores = 4, memory_mb = 14336, os_disk_gb = 48, data_disk_gb = 72, mac_address = "AC:24:11:AA:BB:02", region = "region-1", zone = "zone-1" }
 #   "talos03" = { vmid = 103, ip = "192.168.10.23/24", hostname = "node-c", controlplane = false, cpu_cores = 4, memory_mb = 18432, os_disk_gb = 48, data_disk_gb = 72, mac_address = "AC:24:11:AA:BB:03", region = "region-1", zone = "zone-1", gpu_mapping = "amdgpu" }
 # }

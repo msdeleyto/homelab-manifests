@@ -23,7 +23,7 @@ variable "nodes" {
     cpu_cores    = number
     memory_mb    = number
     os_disk_gb   = number
-    data_disk_gb = number
+    data_disk_gb = optional(number, 0) # LINSTOR/DRBD data disk; 0 = no data disk (control plane)
     mac_address  = string
     gpu_mapping  = optional(string) # PVE PCI resource mapping name, e.g. "amdgpu"
   }))
